@@ -117,6 +117,10 @@ export class Game {
   if(!found)return [];const path=[];let k=gk;while(k!==sk&&came.has(k)){path.unshift(point(k));k=came.get(k);}return path;
  }
  _createBotRoute(team,index){
+  if(this.mode==='allies'){
+   const lane=((index%3)-1)*5,side=team==='blue'?-1:1;
+   return [{x:lane,z:-52},{x:side*18+lane,z:-42},{x:side*24+lane,z:-25},{x:lane,z:-12},{x:-side*18+lane,z:-8}];
+  }
   const spawns=this.map.spawns||[];
   const own=spawns[team==='blue'?0:1]||spawns[0]||{x:0,z:0};
   const sites=this.map.def.sites||[];
@@ -136,10 +140,12 @@ export class Game {
  }
  _hasLineOfSight(from,to){const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z,dist=Math.hypot(dx,dy,dz);if(!dist)return true;return this.physics.raycast(from.x,from.y,from.z,dx/dist,dy/dist,dz/dist,dist+.05)>=dist-.08;}
 
- _createAvatar(team,color,variant=0){
-  // Стилизованный боец вместо временной сферической заглушки.
+ _createAvatar(team,color,variant=0,agentId=''){
+  // Два различимых вымышленных набора экипировки; только визуальная модель.
   const g=new THREE.Group();
-  const uniform=new THREE.MeshStandardMaterial({color,roughness:.72});
+  const paletteMap={sentinel:[0x344d63,0x70c6e8,0x1b2935],vanguard:[0x52604a,0xc0b879,0x29352b],raider:[0x634348,0xe17b70,0x32252b],phantom:[0x4c4c5c,0xa6a6c8,0x242633]};
+  const palette=paletteMap[agentId]||paletteMap[team==='blue'?'sentinel':'raider'];
+  const uniform=new THREE.MeshStandardMaterial({color:palette[0],roughness:.72});
   const dark=new THREE.MeshStandardMaterial({color:0x202630,roughness:.82});
   const skin=new THREE.MeshStandardMaterial({color:0xc99b78,roughness:.8});
   const visor=new THREE.MeshStandardMaterial({color:palette.trim,metalness:.35,roughness:.25,emissive:team==='blue'?0x092b45:0x3d090d});
@@ -173,8 +179,9 @@ export class Game {
   const stock=new THREE.Mesh(new THREE.BoxGeometry(.1,.12,.2),dark);stock.position.z=.37;gun.add(stock);
   const sight=new THREE.Mesh(new THREE.BoxGeometry(.055,.045,.08),gunAccent);sight.position.y=.09;gun.add(sight);
   gun.position.set(.12,.83,-.34);gun.rotation.x=-.08;g.add(gun);
-  if(variant===1){const pack=part(new THREE.BoxGeometry(.32,.38,.18),dark,0,1.05,.22);pack.castShadow=true;}
-  if(variant===2){part(new THREE.BoxGeometry(.42,.08,.08),visor,0,1.34,.02);}
+  if(variant===1||agentId==='vanguard'||agentId==='phantom'){const pack=part(new THREE.BoxGeometry(agentId==='phantom'?.38:.32,.38,.2),dark,0,1.05,.22);pack.castShadow=true;}
+  if(variant===2||agentId==='sentinel'){part(new THREE.BoxGeometry(.42,.08,.08),visor,0,1.34,.02);}
+  if(agentId==='raider'){part(new THREE.BoxGeometry(.38,.12,.24),uniform,0,1.42,.12);}
   g.userData.team=team;
   return g;
  }
