@@ -18,15 +18,27 @@ settingsPanel.addEventListener('click',e=>{if(e.target===settingsPanel)closeSett
 settingEls.sens.addEventListener('input',e=>{saved.sens=Number(e.target.value);applySettings();});settingEls.fov.addEventListener('input',e=>{saved.fov=Number(e.target.value);applySettings();});
 settingEls.minimap.addEventListener('change',e=>{saved.minimap=e.target.checked;applySettings();});settingEls.quality.addEventListener('change',e=>{saved.quality=Number(e.target.value);applySettings();});
 document.getElementById('resetSettings').addEventListener('click',()=>{saved={...defaults};applySettings();});applySettings();
-const loadout={weapon:document.getElementById('loadoutWeapon'),skin:document.getElementById('weaponSkin'),hand:document.getElementById('handSide'),glove:document.getElementById('gloveColor')};
+const loadout={weapon:document.getElementById('loadoutWeapon'),skin:document.getElementById('weaponSkin'),hand:document.getElementById('handSide'),glove:document.getElementById('gloveColor'),blueAgent:document.getElementById('blueAgent'),redAgent:document.getElementById('redAgent')};
+const profileDefaults={weapon:'1',skin:'#303b49',hand:'right',glove:'#252d36',blueAgent:'sentinel',redAgent:'raider',credits:500,ownedSkins:[],caseCounts:{urban:0,frontier:0}};
+let profile={...profileDefaults};
+try{profile={...profileDefaults,...JSON.parse(localStorage.getItem('zxcStrikeProfile')||'{}')};}catch{}
+function saveProfile(){try{localStorage.setItem('zxcStrikeProfile',JSON.stringify(profile));}catch{}}
+for(const [key,el] of Object.entries(loadout)){if(el)el.value=profile[key]??profileDefaults[key];}
+const creditsValue=document.getElementById('creditsValue');
+function renderCredits(){if(creditsValue)creditsValue.textContent=String(profile.credits);document.querySelectorAll('.case-open').forEach(btn=>{const cost=btn.dataset.case==='urban'?150:200;btn.disabled=profile.credits<cost;});}
+function applyLoadout(){profile.weapon=loadout.weapon.value;profile.skin=loadout.skin.value;profile.hand=loadout.hand.value;profile.glove=loadout.glove.value;profile.blueAgent=loadout.blueAgent.value;profile.redAgent=loadout.redAgent.value;saveProfile();game.weaponSkin=loadout.skin.value;game.handSide=loadout.hand.value;game.gloveColor=loadout.glove.value;game.agentByTeam={blue:profile.blueAgent,red:profile.redAgent};game.switchWeapon(Number(loadout.weapon.value));const names=['GLOCK-18','AK-47','AWM','M4A1-S'];const preview=document.getElementById('previewWeaponName');if(preview)preview.textContent=names[Number(loadout.weapon.value)]||'AK-47';const rifle=document.querySelector('.preview-rifle');if(rifle)rifle.style.setProperty('--preview-skin',loadout.skin.value);if(rifle)rifle.style.background=loadout.skin.value;}
+
 function applyLoadout(){game.weaponSkin=loadout.skin.value;game.handSide=loadout.hand.value;game.gloveColor=loadout.glove.value;game.switchWeapon(Number(loadout.weapon.value));const names=['GLOCK-18','AK-47','AWM','M4A1-S'];const preview=document.getElementById('previewWeaponName');if(preview)preview.textContent=names[Number(loadout.weapon.value)]||'AK-47';const rifle=document.querySelector('.preview-rifle');if(rifle)rifle.style.setProperty('--preview-skin',loadout.skin.value);const gun=document.querySelector('.preview-rifle');if(gun)gun.style.background=loadout.skin.value;}
-[loadout.skin,loadout.hand,loadout.glove,loadout.weapon].forEach(el=>el.addEventListener('change',applyLoadout));applyLoadout();
-function start(){closeSettings();applyLoadout();game.mode=document.getElementById('modeSelect').value;game.playerTeam=document.getElementById('teamSelect').value;game.loadMap(document.getElementById('mapSelect').value);menu.classList.add('hidden');hud.classList.remove('hidden');game.start();}
+Object.values(loadout).forEach(el=>el.addEventListener('change',applyLoadout));applyLoadout();renderCredits();
+const caseRewards={urban:['Crimson Grid','Concrete Fade','Night Block'],frontier:['Mossline','Dust Circuit','Arctic Field']};
+document.querySelectorAll('.case-open').forEach(btn=>btn.addEventListener('click',()=>{const type=btn.dataset.case,cost=type==='urban'?150:200;if(profile.credits<cost)return;profile.credits-=cost;const list=caseRewards[type],idx=(profile.caseCounts[type]||0)%list.length,reward=list[idx];profile.caseCounts[type]=(profile.caseCounts[type]||0)+1;profile.ownedSkins.push({name:reward,case:type});saveProfile();renderCredits();document.getElementById('caseResult').textContent='Получено: '+reward+'. Предмет добавлен в локальный инвентарь.';}));
+function start(){closeSettings();applyLoadout();game.mode=document.getElementById('modeSelect').value;game.playerTeam=document.getElementById('teamSelect').value;game.agentByTeam={blue:profile.blueAgent,red:profile.redAgent};game.loadMap(game.mode==='allies'?'zb_half':document.getElementById('mapSelect').value);menu.classList.add('hidden');hud.classList.remove('hidden');game.start();}
 
 const modeSelect=document.getElementById('modeSelect');
 const modeBrief={
  '1v1':{code:'MODE / DUEL',name:'1v1 · DUEL',text:'Короткий матч один на один. Минимальный состав и отдельная настройка дуэли.',meta:'FORMAT',value:'1 PLAYER + 1 BOT'},
  deathmatch:{code:'MODE / FREE PLAY',name:'DEATHMATCH',text:'Свободный матч без раундовой структуры. Выбор карты и стороны остаётся общим.',meta:'FORMAT',value:'FREE MATCH'},
+ allies:{code:'MODE / TEAM PLAY',name:'ALLIES · 2v2',text:'Отдельная командная зона: половина большой карты ZB, две стороны и состав 2 на 2.',meta:'FORMAT',value:'2 PLAYERS VS 2 PLAYERS'},
  bomb:{code:'MODE / ROUND OBJECTIVE',name:'BOMB / DEFUSE',text:'Отдельный раундовый режим с командами, таймером раунда и площадками A/B. Его параметры не должны наследоваться от Deathmatch или 1v1.',meta:'OBJECTIVES',value:'ROUND · SITES A / B'}
 };
 function updateModeBrief(){
@@ -36,6 +48,7 @@ function updateModeBrief(){
  document.getElementById('modeBriefText').textContent=cfg.text;
  document.getElementById('modeBriefMeta').innerHTML='<span>'+cfg.meta+'</span><b>'+cfg.value+'</b>';
  document.getElementById('playBtn').querySelector('span').textContent=modeSelect.value==='bomb'?'START ROUND':'DEPLOY';
+ if(modeSelect.value==='allies')document.getElementById('mapSelect').value='zb_half';
 }
 modeSelect.addEventListener('change',updateModeBrief);
 updateModeBrief();
