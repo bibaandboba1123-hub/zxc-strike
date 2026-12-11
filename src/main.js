@@ -22,6 +22,8 @@ const loadout={weapon:document.getElementById('loadoutWeapon'),skin:document.get
 const profileDefaults={weapon:'1',skin:'#303b49',hand:'right',glove:'#252d36',blueAgent:'sentinel',redAgent:'raider',credits:500,ownedSkins:[],caseCounts:{urban:0,frontier:0},lastDaily:''};
 let profile={...profileDefaults};
 try{profile={...profileDefaults,...JSON.parse(localStorage.getItem('zxcStrikeProfile')||'{}')};}catch{}
+const skinColors={'Crimson Grid':'#a83248','Concrete Fade':'#8b9298','Night Block':'#343b58','Mossline':'#55734c','Dust Circuit':'#b28c60','Arctic Field':'#8bb9c8'};
+for(const skin of (profile.ownedSkins||[])){if(skin?.name&&skinColors[skin.name]&&!Array.from(loadout.skin.options).some(o=>o.value===skinColors[skin.name]))loadout.skin.add(new Option(skin.name,skinColors[skin.name]));}
 function saveProfile(){try{localStorage.setItem('zxcStrikeProfile',JSON.stringify(profile));}catch{}}
 for(const [key,el] of Object.entries(loadout)){if(el)el.value=profile[key]??profileDefaults[key];}
 const creditsValue=document.getElementById('creditsValue');
@@ -30,9 +32,9 @@ function applyLoadout(){profile.weapon=loadout.weapon.value;profile.skin=loadout
 
 
 Object.values(loadout).forEach(el=>el.addEventListener('change',applyLoadout));applyLoadout();renderCredits();
-const caseRewards={urban:['Crimson Grid','Concrete Fade','Night Block'],frontier:['Mossline','Dust Circuit','Arctic Field']};
+const caseRewards={urban:[{name:'Crimson Grid',color:'#a83248'},{name:'Concrete Fade',color:'#8b9298'},{name:'Night Block',color:'#343b58'}],frontier:[{name:'Mossline',color:'#55734c'},{name:'Dust Circuit',color:'#b28c60'},{name:'Arctic Field',color:'#8bb9c8'}]};
 document.getElementById('dailyClaim').addEventListener('click',()=>{const today=new Date().toISOString().slice(0,10);if(profile.lastDaily===today)return;profile.lastDaily=today;profile.credits+=100;saveProfile();renderCredits();document.getElementById('caseResult').textContent='Ежедневная награда: +100 CR.';});
-document.querySelectorAll('.case-open').forEach(btn=>btn.addEventListener('click',()=>{const type=btn.dataset.case,cost=type==='urban'?150:200;if(profile.credits<cost)return;profile.credits-=cost;const list=caseRewards[type],idx=(profile.caseCounts[type]||0)%list.length,reward=list[idx];profile.caseCounts[type]=(profile.caseCounts[type]||0)+1;profile.ownedSkins.push({name:reward,case:type});saveProfile();renderCredits();document.getElementById('caseResult').textContent='Получено: '+reward+'. Предмет добавлен в локальный инвентарь.';}));
+document.querySelectorAll('.case-open').forEach(btn=>btn.addEventListener('click',()=>{const type=btn.dataset.case,cost=type==='urban'?150:200;if(profile.credits<cost)return;profile.credits-=cost;const list=caseRewards[type],idx=(profile.caseCounts[type]||0)%list.length,reward=list[idx];profile.caseCounts[type]=(profile.caseCounts[type]||0)+1;profile.ownedSkins.push({name:reward.name,case:type});if(!Array.from(loadout.skin.options).some(o=>o.value===reward.color))loadout.skin.add(new Option(reward.name,reward.color));loadout.skin.value=reward.color;applyLoadout();profile.ownedSkins[profile.ownedSkins.length-1].color=reward.color;saveProfile();renderCredits();document.getElementById('caseResult').textContent='Получено: '+reward.name+'. Скин добавлен в Loadout и выбран.';}));
 function start(){closeSettings();applyLoadout();game.mode=document.getElementById('modeSelect').value;game.playerTeam=document.getElementById('teamSelect').value;game.agentByTeam={blue:profile.blueAgent,red:profile.redAgent};game.loadMap(game.mode==='allies'?'zb_half':document.getElementById('mapSelect').value);menu.classList.add('hidden');hud.classList.remove('hidden');game.start();}
 
 const modeSelect=document.getElementById('modeSelect');
