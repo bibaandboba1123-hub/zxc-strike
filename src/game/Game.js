@@ -148,7 +148,7 @@ export class Game {
   const uniform=new THREE.MeshStandardMaterial({color:palette[0],roughness:.72});
   const dark=new THREE.MeshStandardMaterial({color:0x202630,roughness:.82});
   const skin=new THREE.MeshStandardMaterial({color:0xc99b78,roughness:.8});
-  const visor=new THREE.MeshStandardMaterial({color:palette.trim,metalness:.35,roughness:.25,emissive:team==='blue'?0x092b45:0x3d090d});
+  const visor=new THREE.MeshStandardMaterial({color:palette[1],metalness:.35,roughness:.25,emissive:team==='blue'?0x092b45:0x3d090d});
   const part=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;g.add(m);return m;};
   const capsule=(r,len,mat,x,y,z,rx=0,rz=0)=>part(new THREE.CapsuleGeometry(r,len,4,8),mat,x,y,z,rx,0,rz);
   // Legs and boots.
@@ -168,7 +168,7 @@ export class Game {
   part(new THREE.SphereGeometry(.105,12,10),skin,.43,.75,-.12);
   // Head, helmet and face shield.
   part(new THREE.SphereGeometry(.19,16,12),skin,0,1.57,-.005);
-  part(new THREE.SphereGeometry(.215,16,10),new THREE.MeshStandardMaterial({color:palette.helmet,roughness:.8}),0,1.69,.015);
+  part(new THREE.SphereGeometry(.215,16,10),new THREE.MeshStandardMaterial({color:palette[2],roughness:.8}),0,1.69,.015);
   part(new THREE.BoxGeometry(.27,.085,.12),visor,0,1.61,-.16);
   // Compact rifle held across the front of the character.
   const gun=new THREE.Group();
