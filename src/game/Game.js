@@ -415,7 +415,7 @@ export class Game {
   const target=targets[this.spectatorIndex],mesh=target.mesh;
   this._updateSpectatorLabel();
   if(this.viewWeapon)this.viewWeapon.visible=false;
-  const yaw=mesh.rotation.y+Math.PI;
+  const yaw=mesh.rotation.y;
   const eyePosition=new THREE.Vector3(mesh.position.x,mesh.position.y+1.53,mesh.position.z);
   this.camera.position.lerp(eyePosition,Math.min(1,dt*18));
   this.camera.rotation.set(0,yaw,0);
