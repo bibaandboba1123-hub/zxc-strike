@@ -60,7 +60,7 @@ export const MAPS={
  refinery:{name:'Refinery',sky:0x65717a,fog:[0x65717a,20,82],sun:0xd7e0e4,sites:[],spawns:[{x:-24,z:-24,yaw:Math.PI/4},{x:24,z:24,yaw:-3*Math.PI/4}]},
  docks:{name:'Docks',sky:0x82919b,fog:[0x82919b,24,90],sun:0xe2e9ed,sites:[],spawns:[{x:-24,z:0,yaw:Math.PI/2},{x:24,z:0,yaw:-Math.PI/2}]},
  district:{name:'District',sky:0xb1a69a,fog:[0xb1a69a,22,86],sun:0xffe7cb,sites:[],spawns:[{x:-24,z:-24,yaw:Math.PI/4},{x:24,z:24,yaw:-3*Math.PI/4}]},
- zb_half:{name:'ZB · Half Site',sky:0x69757e,fog:[0x69757e,22,80],sun:0xdbe5ec,sites:[],spawns:[{x:-26,z:-48,yaw:Math.PI/4},{x:26,z:-12,yaw:-3*Math.PI/4}]}
+ zb_half:{name:'ZB · Half Site',sky:0x69757e,fog:[0x69757e,22,80],sun:0xdbe5ec,sites:[],spawns:[{x:-13,z:-24,yaw:Math.PI/4},{x:13,z:-6,yaw:-3*Math.PI/4}]}
 };
 export function buildMap(id,scene,physics,quality={}){
  const raw=MAPS[id]||MAPS.sandline;
