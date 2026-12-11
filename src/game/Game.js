@@ -61,7 +61,7 @@ export class Game {
   });
  }
  _resetAmmo(){this.ammo=WEAPONS.map(w=>({mag:w.mag,reserve:w.reserve}));this.reloading=0;this.fireCooldown=0;this.input.fire=false;this.input.firePressed=false;}
- start(){this._resetAmmo();this.isSpectating=false;document.getElementById('spectatorPanel')?.classList.add('hidden');document.getElementById('extraHud')?.classList.remove('hidden');this.running=true;this.phase=this.mode==='bomb'?'buy':'live';this.buyTime=10;this.paused=false;document.getElementById('pausePanel')?.classList.add('hidden');document.getElementById('shopPanel')?.classList.add('hidden');this.input.aim=false;this.input.fire=false;this.input.firePressed=false;this.player.spawn(this._playerSpawn());this.spawnBots(this.mode==='1v1'?1:(this.mode==='bomb'?3:5));this.controls.lock();}
+ start(){this._resetAmmo();this.score=[0,0];this.kills=0;this.deaths=0;this.xp=0;this.rank=0;this.round=1;this.roundTime=100;this.buyTime=10;this.roundEndTimer=0;this.isSpectating=false;if(this.viewWeapon)this.viewWeapon.visible=true;document.getElementById('spectatorPanel')?.classList.add('hidden');document.getElementById('extraHud')?.classList.remove('hidden');this.running=true;this.phase=this.mode==='bomb'?'buy':'live';this.paused=false;document.getElementById('pausePanel')?.classList.add('hidden');document.getElementById('shopPanel')?.classList.add('hidden');this.input.aim=false;this.input.fire=false;this.input.firePressed=false;this.player.health=100;this.player.spawn(this._playerSpawn());this.spawnBots(this.mode==='1v1'?1:(this.mode==='bomb'?3:5));this._hud();this.controls.lock();}
  resume(){this.paused=false;document.getElementById('pausePanel').classList.add('hidden');this.running=true;this.controls.lock();}
  toggleShop(){if(this.mode==='bomb'&&this.phase!=='buy'){this.notify('SHOP CLOSED DURING LIVE ROUND');return;}if(this.shopOpen){this.closeShop();return;}this.shopOpen=true;this.running=false;document.getElementById('shopPanel').classList.remove('hidden');if(document.pointerLockElement)document.exitPointerLock();}
  closeShop(){document.getElementById('shopPanel')?.classList.add('hidden');if(this.shopOpen){this.shopOpen=false;this.running=true;this.controls.lock();}}
@@ -414,9 +414,11 @@ export class Game {
   this.spectatorIndex=((this.spectatorIndex%targets.length)+targets.length)%targets.length;
   const target=targets[this.spectatorIndex],mesh=target.mesh;
   this._updateSpectatorLabel();
-  const yaw=mesh.rotation.y,desired=new THREE.Vector3(mesh.position.x+Math.sin(yaw)*5,mesh.position.y+2.4,mesh.position.z+Math.cos(yaw)*5);
-  this.camera.position.lerp(desired,Math.min(1,dt*5));
-  this.camera.lookAt(mesh.position.x,mesh.position.y+1.1,mesh.position.z);
+  if(this.viewWeapon)this.viewWeapon.visible=false;
+  const yaw=mesh.rotation.y+Math.PI;
+  const eyePosition=new THREE.Vector3(mesh.position.x,mesh.position.y+1.53,mesh.position.z);
+  this.camera.position.lerp(eyePosition,Math.min(1,dt*18));
+  this.camera.rotation.set(0,yaw,0);
  }
  playerDied(){
   if(this.isSpectating)return;
