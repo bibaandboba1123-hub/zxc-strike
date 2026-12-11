@@ -38,7 +38,7 @@ export class Game {
   this.hpEl=document.getElementById('hpVal');
  }
  _bind(){
-  this.controls.onUnlock=()=>{if(this.shopOpen)return;if(this.running){this.running=false;this.paused=true;document.getElementById('pausePanel').classList.remove('hidden');}};
+  this.controls.onUnlock=()=>{if(this.shopOpen||this.isSpectating)return;if(this.running){this.running=false;this.paused=true;document.getElementById('pausePanel').classList.remove('hidden');}};
   document.addEventListener('mousedown',e=>{
    if(!this.running)return;
    if(this.isSpectating)return;
@@ -287,7 +287,7 @@ export class Game {
   let hit=null,best=wall;
   for(const b of this.bots){if(!b.alive||b.team===this.playerTeam)continue;const to=b.mesh.position.clone().add(new THREE.Vector3(0,1.0,0)).sub(origin);const t=to.dot(dir);if(t<0||t>best)continue;const closest=origin.clone().addScaledVector(dir,t);if(closest.distanceTo(b.mesh.position.clone().add(new THREE.Vector3(0,1.0,0)))<.52){best=t;hit=b;}}
   const traceDistance=hit?best:(Number.isFinite(wall)?Math.min(wall,45):45);this._showShotTrace(origin,dir,traceDistance,!!hit);
-  if(hit){hit.hp-=w.damage;if(hit.hp<=0){hit.alive=false;hit.mesh.visible=false;this.kills++;this.xp+=100;this.notify('ELIMINATION +100 XP');if(this.mode!=='bomb')setTimeout(()=>this.respawnBot(hit),1800);}else this.notify('HIT');}
+  if(hit){hit.hp-=w.damage;if(hit.hp<=0){hit.alive=false;hit.mesh.visible=false;this.kills++;if(this.mode!=='bomb')this.score[hit.team==='blue'?0:1]++;this.xp+=100;this.notify('ELIMINATION +100 XP');if(this.mode!=='bomb')setTimeout(()=>this.respawnBot(hit),1800);}else this.notify('HIT');}
   this._hud();
  }
  _showShotTrace(origin,dir,distance,didHit){
@@ -379,6 +379,7 @@ export class Game {
     }
    }
   });
+  if(this.mode==='bomb'&&(this.phase==='live'||this.phase==='planted')){const blueAlive=this.bots.some(b=>b.alive&&b.team==='blue')||(this.playerTeam==='blue'&&this.player.health>0);const redAlive=this.bots.some(b=>b.alive&&b.team==='red')||(this.playerTeam==='red'&&this.player.health>0);if(!blueAlive)this.finishRound('red','T TEAM REMAINS');else if(!redAlive)this.finishRound('blue','CT TEAM REMAINS');}
   if(this.mode==='bomb'&&this.phase==='buy'){this.buyTime-=dt;if(this.buyTime<=0){this.phase='live';this.notify('ROUND START');this.closeShop();}}
   if(this.mode==='bomb'&&this.phase==='planted'){this.bombTimer-=dt;if(this.bombTimer<=0)this.finishRound('red','BOMB EXPLODED');}
   else if(this.mode==='bomb'&&this.phase==='live'){this.roundTime-=dt;if(this.roundTime<=0)this.finishRound('blue','TIME EXPIRED');}
@@ -425,7 +426,7 @@ export class Game {
    if(document.pointerLockElement)document.exitPointerLock();
    this.input.fire=false;this.input.firePressed=false;this.input.aim=false;
    this.notify('ELIMINATED · SPECTATING UNTIL NEXT ROUND');this._updateSpectatorLabel();
-  }else{this.player.spawn(this._playerSpawn());this.player.health=100;this.notify('YOU WERE ELIMINATED');}
+  }else{this.score[this.playerTeam==='blue'?1:0]++;this.player.spawn(this._playerSpawn());this.player.health=100;this.notify('YOU WERE ELIMINATED');}
  }
  _hud(){
   if(!this.hpEl)return;this.hpEl.textContent=Math.max(0,Math.round(this.player.health));
@@ -435,10 +436,12 @@ export class Game {
   document.getElementById('scoreInfo').textContent=`${this.score[0]} CT : T ${this.score[1]}`;
   const timer=document.getElementById('timer');if(timer){const showTimer=this.mode==='bomb';timer.style.display=showTimer?'':'none';const t=this.bombPlanted?this.bombTimer:(this.phase==='buy'?this.buyTime:this.roundTime);timer.textContent=this.phase==='roundEnd'?'NEXT ROUND':`${Math.max(0,Math.floor(t/60))}:${String(Math.max(0,Math.floor(t%60))).padStart(2,'0')}`;}
   const spectator=document.getElementById('spectatorPanel');if(spectator)spectator.classList.toggle('hidden',!this.isSpectating);
+  const weaponHud=document.getElementById('weaponHud');if(weaponHud)weaponHud.style.display=this.isSpectating?'none':'';
+  const bombHint=document.getElementById('bombHint');if(bombHint)bombHint.style.display=this.mode==='bomb'&&!this.isSpectating?'block':'none';
   document.getElementById('rankInfo').textContent=`${RANKS[Math.min(RANKS.length-1,Math.floor(this.xp/500))]} · ${this.xp} XP`;
   document.getElementById('kills').textContent=`K ${this.kills} / D ${this.deaths}`;
   document.getElementById('centerMsg').textContent=this.messageTime>0?this.message:'';
-  document.getElementById('bombHint').style.display=this.mode==='bomb'?'block':'none';
+
  }
  _drawMinimap(){
   const c=document.getElementById('minimap');if(!c)return;
