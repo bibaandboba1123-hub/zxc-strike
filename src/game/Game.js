@@ -391,8 +391,8 @@ export class Game {
  }
  _updateNpcArena(dt){
   const zone={x:0,z:0};
-  for(const bot of this.bots){
-   if(!bot.alive)continue;
+  const active=this.bots.filter(bot=>bot.alive);
+  for(const bot of active){
    const lane=bot.team==='blue'?-2.1:2.1;
    const target={x:zone.x+lane,z:zone.z+(bot.team==='blue'?-0.8:0.8)};
    bot.pathTimer-=dt;
@@ -403,17 +403,27 @@ export class Game {
    if(bot.path?.length&&Math.hypot(bot.path[0].x-bot.body.pos.x,bot.path[0].z-bot.body.pos.z)<1.0)bot.path.shift();
    this._moveBotToward(bot,bot.path?.[0]||target,dt);
    bot.mesh.lookAt(zone.x,0,zone.z);bot.mesh.rotation.y+=Math.PI;
-   const distance=Math.hypot(bot.body.pos.x-target.x,bot.body.pos.z-target.z);
-   if(distance<2.2){
-    bot.arenaScoreTimer=(bot.arenaScoreTimer||0)+dt;
-    if(bot.arenaScoreTimer>=7){
-     bot.arenaScoreTimer=0;
-     this.score[bot.team==='blue'?0:1]++;
-     this.notify((bot.team==='blue'?'BLUE':'RED')+' CONTROL POINT +1');
-    }
-   }else bot.arenaScoreTimer=Math.max(0,(bot.arenaScoreTimer||0)-dt*1.5);
+  }
+  const blue=active.find(bot=>bot.team==='blue'),red=active.find(bot=>bot.team==='red');
+  if(!blue||!red)return;
+  const blueDist=Math.hypot(blue.body.pos.x-zone.x,blue.body.pos.z-zone.z);
+  const redDist=Math.hypot(red.body.pos.x-zone.x,red.body.pos.z-zone.z);
+  const gap=Math.abs(blueDist-redDist);
+  const leader=gap>.65?(blueDist<redDist?blue:red):null;
+  if(!leader){
+   this.arenaCaptureTimer=0;
+   this.arenaContested=true;
+   return;
+  }
+  this.arenaContested=false;
+  this.arenaCaptureTimer=(this.arenaCaptureTimer||0)+dt;
+  if(this.arenaCaptureTimer>=7){
+   this.arenaCaptureTimer=0;
+   this.score[leader.team==='blue'?0:1]++;
+   this.notify((leader.team==='blue'?'BLUE':'RED')+' CONTROL POINT +1');
   }
  }
+
  finishRound(winner,message){
   if(this.phase==='roundEnd')return;
   this.score[winner==='blue'?0:1]++;this.phase='roundEnd';this.roundEndTimer=4;this.input.fire=false;this.input.firePressed=false;this.notify(message+' · NEXT ROUND IN 4');
