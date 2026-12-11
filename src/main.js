@@ -35,7 +35,7 @@ Object.values(loadout).forEach(el=>el.addEventListener('change',applyLoadout));a
 const caseRewards={urban:[{name:'Crimson Grid',color:'#a83248'},{name:'Concrete Fade',color:'#8b9298'},{name:'Night Block',color:'#343b58'}],frontier:[{name:'Mossline',color:'#55734c'},{name:'Dust Circuit',color:'#b28c60'},{name:'Arctic Field',color:'#8bb9c8'}]};
 document.getElementById('dailyClaim').addEventListener('click',()=>{const today=new Date().toISOString().slice(0,10);if(profile.lastDaily===today)return;profile.lastDaily=today;profile.credits+=100;saveProfile();renderCredits();document.getElementById('caseResult').textContent='Ежедневная награда: +100 CR.';});
 document.querySelectorAll('.case-open').forEach(btn=>btn.addEventListener('click',()=>{const type=btn.dataset.case,cost=type==='urban'?150:200;if(profile.credits<cost)return;profile.credits-=cost;const list=caseRewards[type],idx=(profile.caseCounts[type]||0)%list.length,reward=list[idx];profile.caseCounts[type]=(profile.caseCounts[type]||0)+1;profile.ownedSkins.push({name:reward.name,case:type});if(!Array.from(loadout.skin.options).some(o=>o.value===reward.color))loadout.skin.add(new Option(reward.name,reward.color));loadout.skin.value=reward.color;applyLoadout();profile.ownedSkins[profile.ownedSkins.length-1].color=reward.color;saveProfile();renderCredits();document.getElementById('caseResult').textContent='Получено: '+reward.name+'. Скин добавлен в Loadout и выбран.';}));
-function start(){closeSettings();applyLoadout();game.mode=document.getElementById('modeSelect').value;game.playerTeam=document.getElementById('teamSelect').value;game.agentByTeam={blue:profile.blueAgent,red:profile.redAgent};game.loadMap(game.mode==='allies'?'zb_half':document.getElementById('mapSelect').value);menu.classList.add('hidden');hud.classList.remove('hidden');game.start();}
+function start(){closeSettings();applyLoadout();game.mode=modeSelect.value;game.playerTeam=document.getElementById('teamSelect').value;game.agentByTeam={blue:profile.blueAgent,red:profile.redAgent};updateMapOptions();const selectedMap=mapSelect.value;game.loadMap(selectedMap);menu.classList.add('hidden');hud.classList.remove('hidden');game.start();}
 
 const modeSelect=document.getElementById('modeSelect');
 const modeBrief={
@@ -44,6 +44,15 @@ const modeBrief={
  allies:{code:'MODE / TEAM PLAY',name:'ALLIES · 2v2',text:'Отдельная командная зона: половина большой карты ZB, две стороны и состав 2 на 2.',meta:'FORMAT',value:'2 PLAYERS VS 2 PLAYERS'},
  bomb:{code:'MODE / ROUND OBJECTIVE',name:'BOMB / DEFUSE',text:'Отдельный раундовый режим с командами, таймером раунда и площадками A/B. Его параметры не должны наследоваться от Deathmatch или 1v1.',meta:'OBJECTIVES',value:'ROUND · SITES A / B'}
 };
+const mapSelect=document.getElementById('mapSelect');
+const dmMaps=['quarry','metro','refinery','docks','district'];
+const bdMaps=['sandline','dust','warehouse','overpass','night'];
+function updateMapOptions(){
+ const mode=modeSelect.value;
+ const allowed=mode==='deathmatch'?dmMaps:mode==='bomb'?bdMaps:mode==='allies'?['zb_half']:[...dmMaps,...bdMaps];
+ for(const option of mapSelect.options){option.hidden=!allowed.includes(option.value);option.disabled=!allowed.includes(option.value);}
+ if(!allowed.includes(mapSelect.value))mapSelect.value=allowed[0];
+}
 function updateModeBrief(){
  const cfg=modeBrief[modeSelect.value]||modeBrief.deathmatch;
  document.getElementById('modeBriefCode').textContent=cfg.code;
@@ -51,9 +60,10 @@ function updateModeBrief(){
  document.getElementById('modeBriefText').textContent=cfg.text;
  document.getElementById('modeBriefMeta').innerHTML='<span>'+cfg.meta+'</span><b>'+cfg.value+'</b>';
  document.getElementById('playBtn').querySelector('span').textContent=modeSelect.value==='bomb'?'START ROUND':'DEPLOY';
- if(modeSelect.value==='allies')document.getElementById('mapSelect').value='zb_half';else if(document.getElementById('mapSelect').value==='zb_half')document.getElementById('mapSelect').value='quarry';
+ updateMapOptions();
 }
 modeSelect.addEventListener('change',updateModeBrief);
+mapSelect.addEventListener('change',()=>{if(!mapSelect.value)updateMapOptions();});
 updateModeBrief();
 
 document.getElementById('playBtn').addEventListener('click',start);
