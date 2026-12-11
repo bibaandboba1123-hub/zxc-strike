@@ -88,7 +88,7 @@ export class Game {
    const [ox,oz]=offsets[i%offsets.length];
    let pos=this._safeSpawn({...base,x:base.x+ox,z:base.z+oz});
    mesh.position.set(pos.x,0,pos.z);
-   this.bots.push({mesh,hp:100,alive:true,team,think:Math.random(),shoot:.5+Math.random(),speed:team===ally?3.1:2.8,body:{pos:{x:pos.x,y:0,z:pos.z},radius:.38,height:1.8},stuck:0});
+   this.bots.push({mesh,hp:100,alive:true,team,think:Math.random(),shoot:.5+Math.random(),speed:team===ally?3.1:2.8,body:{pos:{x:pos.x,y:0,z:pos.z},radius:.38,height:1.8},stuck:0,route:this._createBotRoute(team,i),routeIndex:i%4,path:[],pathTimer:0});
   }
  }
  _moveBotToward(bot,target,dt){
@@ -115,6 +115,24 @@ export class Game {
    for(const [dx,dz] of [[step,0],[-step,0],[0,step],[0,-step],[step,step],[step,-step],[-step,step],[-step,-step]]){const nx=cp.x+dx,nz=cp.z+dz,nk=key(nx,nz);if(Math.abs(nx)>29||Math.abs(nz)>29||closed.has(nk)||this.physics.collidesAt(nx,0,nz,.4,1.8))continue;const ng=cost.get(cur)+Math.hypot(dx,dz);if(ng<(cost.get(nk)??Infinity)){cost.set(nk,ng);came.set(nk,cur);if(!open.includes(nk))open.push(nk);}}
   }
   if(!found)return [];const path=[];let k=gk;while(k!==sk&&came.has(k)){path.unshift(point(k));k=came.get(k);}return path;
+ }
+ _createBotRoute(team,index){
+  const spawns=this.map.spawns||[];
+  const own=spawns[team==='blue'?0:1]||spawns[0]||{x:0,z:0};
+  const sites=this.map.def.sites||[];
+  const lane=((index%3)-1)*2.4;
+  const clamp=(v)=>THREE.MathUtils.clamp(v,-27,27);
+  const point=(x,z)=>({x:clamp(x),z:clamp(z)});
+  const a=sites[0]||{x:-12,z:-12},b=sites[1]||{x:12,z:12};
+  const mid={x:(a.x+b.x)*.5,z:(a.z+b.z)*.5};
+  return [
+   point(own.x+lane,own.z+6),
+   point(own.x+7+lane,own.z+2),
+   point(a.x+lane,a.z+5),
+   point(mid.x-lane,mid.z+lane),
+   point(b.x-lane,b.z-5),
+   point(own.x-6+lane,own.z-3)
+  ];
  }
  _hasLineOfSight(from,to){const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z,dist=Math.hypot(dx,dy,dz);if(!dist)return true;return this.physics.raycast(from.x,from.y,from.z,dx/dist,dy/dist,dz/dist,dist+.05)>=dist-.08;}
 
@@ -313,14 +331,29 @@ export class Game {
    const eye={x:b.body.pos.x,y:1.35,z:b.body.pos.z};
    const visible=this._hasLineOfSight(eye,target);
    // Teammates actively close distance; enemies keep advancing until they can engage.
-   const desired=b.team===this.playerTeam?6.5:10;
-   if(targetDist>desired||!visible){b.pathTimer=(b.pathTimer||0)-dt;if(b.pathTimer<=0||!b.path?.length){b.path=this._findBotPath(b.body.pos,target);b.pathTimer=.65;}const waypoint=b.path?.[0]||target;if(Math.hypot(waypoint.x-b.body.pos.x,waypoint.z-b.body.pos.z)<1.1)b.path.shift();this._moveBotToward(b,b.path?.[0]||target,dt);}
-   else if(targetDist<desired*.55){
-    const strafe=(b.strafeDir||1)*dt*1.2;
-    const ang=Math.atan2(target.z-b.body.pos.z,target.x-b.body.pos.x)+Math.PI/2;
-    this.physics.moveHorizontal(b.body,Math.cos(ang)*strafe,Math.sin(ang)*strafe);
-    b.mesh.position.set(b.body.pos.x,0,b.body.pos.z);
-    if(Math.random()<.01)b.strafeDir=- (b.strafeDir||1);
+   const route=b.route||[];
+   if(route.length){
+    let waypoint=route[b.routeIndex%route.length];
+    let distance=Math.hypot(waypoint.x-b.body.pos.x,waypoint.z-b.body.pos.z);
+    if(distance<1.35){
+     b.routeIndex=(b.routeIndex+1)%route.length;
+     b.path=[];b.pathTimer=0;
+     waypoint=route[b.routeIndex];
+     distance=Math.hypot(waypoint.x-b.body.pos.x,waypoint.z-b.body.pos.z);
+    }
+    if(b.stuck>1.4){
+     b.routeIndex=(b.routeIndex+1)%route.length;
+     b.path=[];b.pathTimer=0;b.stuck=0;
+     waypoint=route[b.routeIndex];
+    }
+    b.pathTimer-=dt;
+    if(b.pathTimer<=0||!b.path?.length){
+     b.path=this._findBotPath(b.body.pos,waypoint);
+     b.pathTimer=.55+Math.random()*.25;
+    }
+    const next=b.path?.[0]||waypoint;
+    if(Math.hypot(next.x-b.body.pos.x,next.z-b.body.pos.z)<1.05)b.path.shift();
+    this._moveBotToward(b,b.path?.[0]||waypoint,dt);
    }
    b.mesh.lookAt(target.x,0,target.z);b.mesh.rotation.y+=Math.PI;
    b.shoot-=dt;
