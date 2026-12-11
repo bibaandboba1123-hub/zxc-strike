@@ -21,7 +21,7 @@ export class Game {
   this.physics=new Physics();this.player=new Player();this.input=new InputManager();this.controls=new DesktopControls(canvas,this.input);
   this.clock=new THREE.Clock();this.mapId='sandline';this.map=buildMap(this.mapId,this.scene,this.physics,{shadows:1024});this.player.spawn(this._safeSpawn(this.map.spawns[0]));
   this.botGroup=new THREE.Group();this.scene.add(this.botGroup);this.bots=[];this.siteGroup=new THREE.Group();this.scene.add(this.siteGroup);this._buildSites();this.score=[0,0];this.kills=0;this.deaths=0;this.xp=0;this.rank=0;
-  this.round=1;this.roundTime=100;this.buyTime=10;this.phase='buy';this.mode='deathmatch';this.playerTeam='blue';this.bombPlanted=false;this.bombPlantTeam=null;this.bombPosition=null;this.bombTimer=0;this.fireCooldown=0;this.reloading=0;this.weaponIndex=1;this.weaponSkin='#303b49';this.gloveColor='#252d36';this.handSide='right';this.suppressorOn=true;this.recoilPitch=0;this.recoilYaw=0;this.weaponKick=0;this.targetFov=75;
+  this.round=1;this.roundTime=100;this.buyTime=10;this.phase='buy';this.mode='deathmatch';this.siteGroup.visible=false;this.playerTeam='blue';this.bombPlanted=false;this.bombPlantTeam=null;this.bombPosition=null;this.bombTimer=0;this.fireCooldown=0;this.reloading=0;this.weaponIndex=1;this.weaponSkin='#303b49';this.gloveColor='#252d36';this.handSide='right';this.suppressorOn=true;this.recoilPitch=0;this.recoilYaw=0;this.weaponKick=0;this.targetFov=75;
   this.ammo=WEAPONS.map(w=>({mag:w.mag,reserve:w.reserve}));this.message='';this.messageTime=0;this._buildUI();this._bind();this._createViewWeapon();this.spawnBots(this.mode==='1v1'?1:5);this.resize();window.addEventListener('resize',()=>this.resize());
  }
  _buildUI(){
@@ -64,7 +64,7 @@ export class Game {
  _playerSpawn(){return this._safeSpawn(this.map.spawns[this.playerTeam==='blue'?0:1]||this.map.spawns[0]);}
  _safeSpawn(base){
   const candidates=[[0,0],[0,3],[3,0],[-3,0],[0,-3],[4,4],[-4,4],[4,-4],[-4,-4],[0,6],[6,0],[-6,0],[0,-6]];
-  for(const [dx,dz] of candidates){const x=base.x+dx,z=base.z+dz;if(Math.abs(x)<29&&Math.abs(z)<29&&!this.physics.collidesAt(x,0,z,.42,1.8))return {...base,x,z};}
+  for(const [dx,dz] of candidates){const x=base.x+dx,z=base.z+dz;if(Math.abs(x)<59&&Math.abs(z)<59&&!this.physics.collidesAt(x,0,z,.42,1.8))return {...base,x,z};}
   // Grid fallback: never knowingly return a point inside a wall or crate.
   for(let radius=2;radius<=18;radius+=2){
    for(let a=0;a<Math.PI*2;a+=Math.PI/8){
@@ -112,7 +112,7 @@ export class Game {
   const a=nearest(start.x,start.z),goal=nearest(target.x,target.z);if(!a||!goal)return [];
   const sk=key(a.x,a.z),gk=key(goal.x,goal.z),open=[sk],came=new Map(),cost=new Map([[sk,0]]),closed=new Set();let found=false,iterations=0;
   while(open.length&&iterations++<1400){open.sort((u,v)=>{const pu=point(u),pv=point(v),gu=cost.get(u),gv=cost.get(v);return gu+Math.hypot(goal.x-pu.x,goal.z-pu.z)-(gv+Math.hypot(goal.x-pv.x,goal.z-pv.z));});const cur=open.shift();if(cur===gk){found=true;break;}if(closed.has(cur))continue;closed.add(cur);const cp=point(cur);
-   for(const [dx,dz] of [[step,0],[-step,0],[0,step],[0,-step],[step,step],[step,-step],[-step,step],[-step,-step]]){const nx=cp.x+dx,nz=cp.z+dz,nk=key(nx,nz);if(Math.abs(nx)>29||Math.abs(nz)>29||closed.has(nk)||this.physics.collidesAt(nx,0,nz,.4,1.8))continue;const ng=cost.get(cur)+Math.hypot(dx,dz);if(ng<(cost.get(nk)??Infinity)){cost.set(nk,ng);came.set(nk,cur);if(!open.includes(nk))open.push(nk);}}
+   for(const [dx,dz] of [[step,0],[-step,0],[0,step],[0,-step],[step,step],[step,-step],[-step,step],[-step,-step]]){const nx=cp.x+dx,nz=cp.z+dz,nk=key(nx,nz);if(Math.abs(nx)>59||Math.abs(nz)>59||closed.has(nk)||this.physics.collidesAt(nx,0,nz,.4,1.8))continue;const ng=cost.get(cur)+Math.hypot(dx,dz);if(ng<(cost.get(nk)??Infinity)){cost.set(nk,ng);came.set(nk,cur);if(!open.includes(nk))open.push(nk);}}
   }
   if(!found)return [];const path=[];let k=gk;while(k!==sk&&came.has(k)){path.unshift(point(k));k=came.get(k);}return path;
  }
@@ -121,7 +121,7 @@ export class Game {
   const own=spawns[team==='blue'?0:1]||spawns[0]||{x:0,z:0};
   const sites=this.map.def.sites||[];
   const lane=((index%3)-1)*2.4;
-  const clamp=(v)=>THREE.MathUtils.clamp(v,-27,27);
+  const clamp=(v)=>THREE.MathUtils.clamp(v,-55,55);
   const point=(x,z)=>({x:clamp(x),z:clamp(z)});
   const a=sites[0]||{x:-12,z:-12},b=sites[1]||{x:12,z:12};
   const mid={x:(a.x+b.x)*.5,z:(a.z+b.z)*.5};
@@ -181,7 +181,7 @@ export class Game {
 
  _buildSites(){
   this.siteGroup.clear();
-  const sites=(this.map?.def?.sites||[{name:'A',x:-18,z:-18},{name:'B',x:18,z:18}]).map((s,i)=>({...s,color:i===0?0xe3a63c:0x43c6d5}));
+  this.siteGroup.visible=this.mode==='bomb';\n  if(this.mode!=='bomb')return;\n  const sites=(this.map?.def?.sites||[{name:'A',x:-36,z:-36},{name:'B',x:36,z:36}]).map((s,i)=>({...s,color:i===0?0xe3a63c:0x43c6d5}));
   for(const site of sites){
    const mat=new THREE.MeshBasicMaterial({color:site.color,transparent:true,opacity:.2,side:THREE.DoubleSide});
    const disc=new THREE.Mesh(new THREE.CircleGeometry(4.2,32),mat);disc.rotation.x=-Math.PI/2;disc.position.set(site.x,.035,site.z);this.siteGroup.add(disc);
