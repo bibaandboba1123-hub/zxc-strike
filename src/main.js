@@ -42,6 +42,7 @@ const modeBrief={
  '1v1':{code:'MODE / DUEL',name:'1v1 · DUEL',text:'Короткий матч один на один. Минимальный состав и отдельная настройка дуэли.',meta:'FORMAT',value:'1 PLAYER + 1 BOT'},
  deathmatch:{code:'MODE / FREE PLAY',name:'DEATHMATCH',text:'Свободный матч без раундовой структуры. Выбор карты и стороны остаётся общим.',meta:'FORMAT',value:'FREE MATCH'},
  allies:{code:'MODE / TEAM PLAY',name:'ALLIES · 2v2',text:'Отдельная командная зона: половина большой карты ZB, две стороны и состав 2 на 2.',meta:'FORMAT',value:'2 PLAYERS VS 2 PLAYERS'},
+ npc_arena:{code:'MODE / NPC ARENA',name:'NPC CONTROL ARENA',text:'Два NPC соревнуются за контрольную точку. Маршруты, обход препятствий и очки за удержание зоны.',meta:'FORMAT',value:'2 NPC · CONTROL POINT'},
  bomb:{code:'MODE / ROUND OBJECTIVE',name:'BOMB / DEFUSE',text:'Отдельный раундовый режим с командами, таймером раунда и площадками A/B. Его параметры не должны наследоваться от Deathmatch или 1v1.',meta:'OBJECTIVES',value:'ROUND · SITES A / B'}
 };
 const mapSelect=document.getElementById('mapSelect');
