@@ -28,6 +28,23 @@ function makeBoxes(id){
   for(const [x,z] of [[-8,-8],[8,-8],[-8,8],[8,8],[0,-22],[0,22]]) add('crate',x,z,3,3,2);
   add('dark',0,0,12,2,2.5);
  }
+ // Additional map-specific cover in the expanded footprint.
+ if(id==='sandline'){
+  for(const [x,z] of [[-18,4],[-12,15],[14,-8],[22,10],[2,-24],[28,-18]]) add('crate',x,z,3.5,3,2.2);
+  add('dark',-5,19,8,2,2.4);add('dark',17,-21,7,2,2.4);
+ } else if(id==='dust'){
+  for(const [x,z] of [[-24,-12],[-8,-24],[9,22],[25,12],[-26,16],[8,-8]]) add('crate',x,z,3.2,3.2,2.1);
+  add('wall',-4,10,9,1,2.8);add('wall',12,-5,1,9,2.8);
+ } else if(id==='warehouse'){
+  for(const [x,z] of [[-24,-4],[-14,22],[8,-22],[24,4],[0,22],[0,-22]]) add('metal',x,z,4,5,3.2);
+  add('crate',-8,-2,5,4,2.4);add('crate',8,2,5,4,2.4);
+ } else if(id==='overpass'){
+  for(const [x,z] of [[-24,-8],[-8,-24],[8,24],[24,8],[-24,20],[24,-20]]) add('crate',x,z,3.5,3.5,2.2);
+  add('dark',-12,8,8,2,2.5);add('dark',12,-8,8,2,2.5);
+ } else if(id==='night'){
+  for(const [x,z] of [[-24,-10],[24,10],[-10,24],[10,-24],[-24,24],[24,-24]]) add('crate',x,z,3.2,3.2,2.2);
+  add('wall',0,-14,12,1,2.8);add('wall',0,14,12,1,2.8);
+ }
  // common cover crates
  for(const [x,z] of [[-10,-24],[10,-24],[-10,24],[10,24],[-24,0],[24,0],[-5,0],[5,0]]) add('crate',x,z,2.5,2.5,1.8);
  return B.map(([mat,x,y,z,w,h,d])=>[mat,x*2,y,z*2,w*2,h,d*2]);
@@ -40,7 +57,9 @@ export const MAPS={
  night:{name:'Nightfall',sky:0x101a2c,fog:[0x101a2c,16,70],sun:0x879cc8,sites:[{name:'A',x:-20,z:-20},{name:'B',x:20,z:20}],spawns:[{x:-25,z:-25,yaw:Math.PI/4},{x:25,z:25,yaw:-3*Math.PI/4}]}
 };
 export function buildMap(id,scene,physics,quality={}){
- const raw=MAPS[id]||MAPS.sandline;\n const def={...raw,sites:raw.sites.map(s=>({...s,x:s.x*2,z:s.z*2})),spawns:raw.spawns.map(s=>({...s,x:s.x*2,z:s.z*2}))};\n const group=new THREE.Group(); physics.clear();
+ const raw=MAPS[id]||MAPS.sandline;
+ const def={...raw,sites:raw.sites.map(s=>({...s,x:s.x*2,z:s.z*2})),spawns:raw.spawns.map(s=>({...s,x:s.x*2,z:s.z*2}))};
+ const group=new THREE.Group(); physics.clear();
  scene.background=new THREE.Color(def.sky); scene.fog=new THREE.Fog(def.fog[0],def.fog[1],quality.viewDistance||def.fog[2]);
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:id==='night'?0x202936:0x77736b,roughness:1}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;group.add(ground);
@@ -59,7 +78,8 @@ export function buildMap(id,scene,physics,quality={}){
   overpass:[[-12,-24,0x77848d],[12,-24,0x77848d],[-12,24,0x77848d],[12,24,0x77848d]],
   night:[[-22,0,0x3b5c88],[22,0,0x3b5c88],[0,-22,0x3b5c88],[0,22,0x3b5c88]]
  };
- for(const [rawX,rawZ,color] of (landmarkSets[id]||[])){\n  const x=rawX*2,z=rawZ*2;
+ for(const [rawX,rawZ,color] of (landmarkSets[id]||[])){
+  const x=rawX*2,z=rawZ*2;
   const mat=new THREE.MeshStandardMaterial({color,roughness:.75,metalness:id==='warehouse'?.35:.05,emissive:id==='night'?color:0x000000,emissiveIntensity:id==='night'?.12:0});
   const pillar=new THREE.Mesh(new THREE.CylinderGeometry(1.8,2.3,7.2,8),mat);pillar.position.set(x,2.4,z);pillar.castShadow=true;pillar.receiveShadow=true;group.add(pillar);physics.addBox(x,3.6,z,4,7.2,4);
   const cap=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,.32,8),new THREE.MeshStandardMaterial({color:id==='night'?0x43c6d5:0x303b48,metalness:.4,roughness:.45}));cap.position.set(x,7.36,z);group.add(cap);
