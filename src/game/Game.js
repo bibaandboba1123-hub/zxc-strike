@@ -390,13 +390,34 @@ export class Game {
   document.getElementById('bombHint').style.display=this.mode==='bomb'?'block':'none';
  }
  _drawMinimap(){
-  const c=document.getElementById('minimap');if(!c)return;const ctx=c.getContext('2d'),w=c.width,h=c.height,scale=w/68;
-  ctx.clearRect(0,0,w,h);ctx.fillStyle='rgba(7,12,20,.86)';ctx.fillRect(0,0,w,h);
-  ctx.save();ctx.translate(w/2,h/2);ctx.scale(scale,-scale);ctx.translate(0,0);
-  ctx.fillStyle='#59636d';for(const b of this.physics.boxes){ctx.fillRect(b.minX,b.minZ,b.maxX-b.minX,b.maxZ-b.minZ);}
-  for(const site of (this.map.def.sites||[])){const {name,x,z}=site;const color=name==='A'?'#e3a63c':'#43c6d5';ctx.beginPath();ctx.arc(x,z,4.2,0,Math.PI*2);ctx.fillStyle=color+'55';ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=.22;ctx.stroke();ctx.save();ctx.scale(1,-1);ctx.fillStyle='#fff';ctx.font='2.6px Arial';ctx.textAlign='center';ctx.fillText(name,x,-z);ctx.restore();}
-  for(const b of this.bots){if(!b.alive)continue;ctx.beginPath();ctx.arc(b.body.pos.x,b.body.pos.z,.7,0,Math.PI*2);ctx.fillStyle=b.team==='blue'?'#55aaff':'#ff626e';ctx.fill();}
-  const p=this.player.pos;ctx.save();ctx.translate(p.x,p.z);ctx.rotate(-this.player.yaw);ctx.beginPath();ctx.moveTo(0,-1.6);ctx.lineTo(-.8,1);ctx.lineTo(.8,1);ctx.closePath();ctx.fillStyle=this.playerTeam==='blue'?'#75d9ff':'#ff858c';ctx.fill();ctx.restore();ctx.restore();
+  const c=document.getElementById('minimap');if(!c)return;
+  const ctx=c.getContext('2d'),w=c.width,h=c.height;
+  const worldSize=136,scale=Math.min(w,h)/worldSize;
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle='rgba(7,12,20,.94)';ctx.fillRect(0,0,w,h);
+  ctx.save();ctx.translate(w/2,h/2);ctx.scale(scale,-scale);
+  ctx.fillStyle='#59636d';
+  for(const b of this.physics.boxes)ctx.fillRect(b.minX,b.minZ,b.maxX-b.minX,b.maxZ-b.minZ);
+  if(this.mode==='bomb'){
+   for(const site of (this.map.def.sites||[])){
+    const {name,x,z}=site,color=name==='A'?'#e3a63c':'#43c6d5';
+    ctx.beginPath();ctx.arc(x,z,4.2,0,Math.PI*2);ctx.fillStyle=color+'55';ctx.fill();
+    ctx.strokeStyle=color;ctx.lineWidth=.45;ctx.stroke();
+    ctx.save();ctx.scale(1,-1);ctx.fillStyle='#fff';ctx.font='bold 4px Arial';ctx.textAlign='center';ctx.fillText(name,x,-z);ctx.restore();
+   }
+  }
+  for(const b of this.bots){
+   if(!b.alive)continue;
+   ctx.beginPath();ctx.arc(b.body.pos.x,b.body.pos.z,1.25,0,Math.PI*2);
+   ctx.fillStyle=b.team===this.playerTeam?'#55c8ff':'#ff626e';ctx.fill();
+   ctx.lineWidth=.45;ctx.strokeStyle='#07101a';ctx.stroke();
+  }
+  const p=this.player.pos;
+  ctx.save();ctx.translate(p.x,p.z);ctx.rotate(-this.player.yaw);
+  ctx.beginPath();ctx.moveTo(0,-2.8);ctx.lineTo(-1.7,1.9);ctx.lineTo(1.7,1.9);ctx.closePath();
+  ctx.fillStyle=this.playerTeam==='blue'?'#75d9ff':'#ff858c';ctx.fill();
+  ctx.lineWidth=.65;ctx.strokeStyle='#ffffff';ctx.stroke();
+  ctx.restore();ctx.restore();
  }
  loop=()=>{requestAnimationFrame(this.loop);const dt=Math.min(this.clock.getDelta(),.05);if(this.running)this.update(dt);this.renderer.render(this.scene,this.camera);};
 }
