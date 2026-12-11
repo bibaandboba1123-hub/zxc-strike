@@ -22,7 +22,7 @@ export class Game {
   this.clock=new THREE.Clock();this.mapId='sandline';this.map=buildMap(this.mapId,this.scene,this.physics,{shadows:1024});this.player.spawn(this._safeSpawn(this.map.spawns[0]));
   this.botGroup=new THREE.Group();this.scene.add(this.botGroup);this.bots=[];this.siteGroup=new THREE.Group();this.scene.add(this.siteGroup);this._buildSites();this.score=[0,0];this.kills=0;this.deaths=0;this.xp=0;this.rank=0;
   this.round=1;this.roundTime=100;this.buyTime=10;this.phase='buy';this.mode='deathmatch';this.siteGroup.visible=false;this.playerTeam='blue';this.bombPlanted=false;this.bombPlantTeam=null;this.bombPosition=null;this.bombTimer=0;this.fireCooldown=0;this.reloading=0;this.weaponIndex=1;this.weaponSkin='#303b49';this.gloveColor='#252d36';this.handSide='right';this.suppressorOn=true;this.recoilPitch=0;this.recoilYaw=0;this.weaponKick=0;this.targetFov=75;
-  this.ammo=WEAPONS.map(w=>({mag:w.mag,reserve:w.reserve}));this.message='';this.messageTime=0;this._buildUI();this._bind();this._createViewWeapon();this.spawnBots(this.mode==='1v1'?1:5);this.resize();window.addEventListener('resize',()=>this.resize());
+  this.ammo=WEAPONS.map(w=>({mag:w.mag,reserve:w.reserve}));this.message='';this.messageTime=0;this._buildUI();this._bind();this._createViewWeapon();this.spawnBots(this.mode==='1v1'?1:(this.mode==='bomb'?3:5));this.resize();window.addEventListener('resize',()=>this.resize());
  }
  _buildUI(){
   const el=(id,html)=>{let n=document.getElementById(id);if(!n){n=document.createElement('div');n.id=id;document.body.append(n);}n.innerHTML=html;return n;};
@@ -76,11 +76,11 @@ export class Game {
 }
  resize(){const w=innerWidth,h=innerHeight;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}
  spawnBots(count){
-  if(this.mode==='1v1')count=1;
+  if(this.mode==='1v1')count=1;else if(this.mode==='bomb')count=3;
   this.bots.forEach(b=>{this.botGroup.remove(b.mesh);b.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});});this.bots=[];
   const ally=this.playerTeam,enemy=ally==='blue'?'red':'blue';
   for(let i=0;i<count;i++){
-   const team=this.mode==='1v1'?enemy:(i<2?ally:enemy);
+   const team=this.mode==='1v1'?enemy:(this.mode==='bomb'?(i===0?ally:enemy):(i<2?ally:enemy));
    const color=team==='blue'?0x2878d0:0xc83e4b;
    const mesh=this._createAvatar(team,color,i%3);this.botGroup.add(mesh);
    const base=this.map.spawns[team==='blue'?0:1]||this.map.spawns[0];
@@ -181,7 +181,9 @@ export class Game {
 
  _buildSites(){
   this.siteGroup.clear();
-  this.siteGroup.visible=this.mode==='bomb';\n  if(this.mode!=='bomb')return;\n  const sites=(this.map?.def?.sites||[{name:'A',x:-36,z:-36},{name:'B',x:36,z:36}]).map((s,i)=>({...s,color:i===0?0xe3a63c:0x43c6d5}));
+  this.siteGroup.visible=this.mode==='bomb';
+  if(this.mode!=='bomb')return;
+  const sites=(this.map?.def?.sites||[{name:'A',x:-36,z:-36},{name:'B',x:36,z:36}]).map((s,i)=>({...s,color:i===0?0xe3a63c:0x43c6d5}));
   for(const site of sites){
    const mat=new THREE.MeshBasicMaterial({color:site.color,transparent:true,opacity:.2,side:THREE.DoubleSide});
    const disc=new THREE.Mesh(new THREE.CircleGeometry(4.2,32),mat);disc.rotation.x=-Math.PI/2;disc.position.set(site.x,.035,site.z);this.siteGroup.add(disc);
