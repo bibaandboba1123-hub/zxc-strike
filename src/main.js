@@ -28,7 +28,7 @@ const creditsValue=document.getElementById('creditsValue');
 function renderCredits(){if(creditsValue)creditsValue.textContent=String(profile.credits);document.querySelectorAll('.case-open').forEach(btn=>{const cost=btn.dataset.case==='urban'?150:200;btn.disabled=profile.credits<cost;});const daily=document.getElementById('dailyClaim');if(daily){const today=new Date().toISOString().slice(0,10);daily.disabled=profile.lastDaily===today;daily.textContent=daily.disabled?'ЕЖЕДНЕВНАЯ НАГРАДА ПОЛУЧЕНА':'ЗАБРАТЬ ЕЖЕДНЕВНЫЕ 100 CR';}}
 function applyLoadout(){profile.weapon=loadout.weapon.value;profile.skin=loadout.skin.value;profile.hand=loadout.hand.value;profile.glove=loadout.glove.value;profile.blueAgent=loadout.blueAgent.value;profile.redAgent=loadout.redAgent.value;saveProfile();game.weaponSkin=loadout.skin.value;game.handSide=loadout.hand.value;game.gloveColor=loadout.glove.value;game.agentByTeam={blue:profile.blueAgent,red:profile.redAgent};game.switchWeapon(Number(loadout.weapon.value));const names=['GLOCK-18','AK-47','AWM','M4A1-S'];const preview=document.getElementById('previewWeaponName');if(preview)preview.textContent=names[Number(loadout.weapon.value)]||'AK-47';const rifle=document.querySelector('.preview-rifle');if(rifle)rifle.style.setProperty('--preview-skin',loadout.skin.value);if(rifle)rifle.style.background=loadout.skin.value;}
 
-function applyLoadout(){game.weaponSkin=loadout.skin.value;game.handSide=loadout.hand.value;game.gloveColor=loadout.glove.value;game.switchWeapon(Number(loadout.weapon.value));const names=['GLOCK-18','AK-47','AWM','M4A1-S'];const preview=document.getElementById('previewWeaponName');if(preview)preview.textContent=names[Number(loadout.weapon.value)]||'AK-47';const rifle=document.querySelector('.preview-rifle');if(rifle)rifle.style.setProperty('--preview-skin',loadout.skin.value);const gun=document.querySelector('.preview-rifle');if(gun)gun.style.background=loadout.skin.value;}
+
 Object.values(loadout).forEach(el=>el.addEventListener('change',applyLoadout));applyLoadout();renderCredits();
 const caseRewards={urban:['Crimson Grid','Concrete Fade','Night Block'],frontier:['Mossline','Dust Circuit','Arctic Field']};
 document.getElementById('dailyClaim').addEventListener('click',()=>{const today=new Date().toISOString().slice(0,10);if(profile.lastDaily===today)return;profile.lastDaily=today;profile.credits+=100;saveProfile();renderCredits();document.getElementById('caseResult').textContent='Ежедневная награда: +100 CR.';});
@@ -49,7 +49,7 @@ function updateModeBrief(){
  document.getElementById('modeBriefText').textContent=cfg.text;
  document.getElementById('modeBriefMeta').innerHTML='<span>'+cfg.meta+'</span><b>'+cfg.value+'</b>';
  document.getElementById('playBtn').querySelector('span').textContent=modeSelect.value==='bomb'?'START ROUND':'DEPLOY';
- if(modeSelect.value==='allies')document.getElementById('mapSelect').value='zb_half';
+ if(modeSelect.value==='allies')document.getElementById('mapSelect').value='zb_half';else if(document.getElementById('mapSelect').value==='zb_half')document.getElementById('mapSelect').value='quarry';
 }
 modeSelect.addEventListener('change',updateModeBrief);
 updateModeBrief();
