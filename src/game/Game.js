@@ -21,7 +21,7 @@ export class Game {
   this.physics=new Physics();this.player=new Player();this.input=new InputManager();this.controls=new DesktopControls(canvas,this.input);
   this.clock=new THREE.Clock();this.mapId='sandline';this.map=buildMap(this.mapId,this.scene,this.physics,{shadows:1024});this.player.spawn(this._safeSpawn(this.map.spawns[0]));
   this.botGroup=new THREE.Group();this.scene.add(this.botGroup);this.bots=[];this.siteGroup=new THREE.Group();this.scene.add(this.siteGroup);this._buildSites();this.score=[0,0];this.kills=0;this.deaths=0;this.xp=0;this.rank=0;
-  this.round=1;this.roundTime=100;this.buyTime=10;this.phase='buy';this.mode='deathmatch';this.siteGroup.visible=false;this.playerTeam='blue';this.bombPlanted=false;this.bombPlantTeam=null;this.bombPosition=null;this.bombTimer=0;this.fireCooldown=0;this.reloading=0;this.weaponIndex=1;this.weaponSkin='#303b49';this.gloveColor='#252d36';this.handSide='right';this.suppressorOn=true;this.recoilPitch=0;this.recoilYaw=0;this.weaponKick=0;this.targetFov=75;
+  this.round=1;this.roundTime=100;this.buyTime=10;this.phase='buy';this.mode='deathmatch';this.siteGroup.visible=false;this.playerTeam='blue';this.agentByTeam={blue:'sentinel',red:'raider'};this.bombPlanted=false;this.bombPlantTeam=null;this.bombPosition=null;this.bombTimer=0;this.fireCooldown=0;this.reloading=0;this.weaponIndex=1;this.weaponSkin='#303b49';this.gloveColor='#252d36';this.handSide='right';this.suppressorOn=true;this.recoilPitch=0;this.recoilYaw=0;this.weaponKick=0;this.targetFov=75;
   this.ammo=WEAPONS.map(w=>({mag:w.mag,reserve:w.reserve}));this.message='';this.messageTime=0;this._buildUI();this._bind();this._createViewWeapon();this.spawnBots(this.mode==='1v1'?1:(this.mode==='bomb'?3:5));this.resize();window.addEventListener('resize',()=>this.resize());
  }
  _buildUI(){
@@ -76,13 +76,13 @@ export class Game {
 }
  resize(){const w=innerWidth,h=innerHeight;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}
  spawnBots(count){
-  if(this.mode==='1v1')count=1;else if(this.mode==='bomb')count=3;
+  if(this.mode==='1v1')count=1;else if(this.mode==='bomb'||this.mode==='allies')count=3;
   this.bots.forEach(b=>{this.botGroup.remove(b.mesh);b.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});});this.bots=[];
   const ally=this.playerTeam,enemy=ally==='blue'?'red':'blue';
   for(let i=0;i<count;i++){
-   const team=this.mode==='1v1'?enemy:(this.mode==='bomb'?(i===0?ally:enemy):(i<2?ally:enemy));
+   const team=this.mode==='1v1'?enemy:((this.mode==='bomb'||this.mode==='allies')?(i===0?ally:enemy):(i<2?ally:enemy));
    const color=team==='blue'?0x2878d0:0xc83e4b;
-   const mesh=this._createAvatar(team,color,i%3);this.botGroup.add(mesh);
+   const mesh=this._createAvatar(team,color,i%3,this.agentByTeam?.[team]);this.botGroup.add(mesh);
    const base=this.map.spawns[team==='blue'?0:1]||this.map.spawns[0];
    const offsets=team===ally?[[3,2],[-3,2],[5,-2],[-5,-2]]:[[0,0],[3,3],[-3,3],[5,-3],[-5,-3]];
    const [ox,oz]=offsets[i%offsets.length];
@@ -142,7 +142,7 @@ export class Game {
   const uniform=new THREE.MeshStandardMaterial({color,roughness:.72});
   const dark=new THREE.MeshStandardMaterial({color:0x202630,roughness:.82});
   const skin=new THREE.MeshStandardMaterial({color:0xc99b78,roughness:.8});
-  const visor=new THREE.MeshStandardMaterial({color:team==='blue'?0x62cfff:0xff7777,metalness:.35,roughness:.25,emissive:team==='blue'?0x092b45:0x3d090d});
+  const visor=new THREE.MeshStandardMaterial({color:palette.trim,metalness:.35,roughness:.25,emissive:team==='blue'?0x092b45:0x3d090d});
   const part=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;g.add(m);return m;};
   const capsule=(r,len,mat,x,y,z,rx=0,rz=0)=>part(new THREE.CapsuleGeometry(r,len,4,8),mat,x,y,z,rx,0,rz);
   // Legs and boots.
@@ -162,7 +162,7 @@ export class Game {
   part(new THREE.SphereGeometry(.105,12,10),skin,.43,.75,-.12);
   // Head, helmet and face shield.
   part(new THREE.SphereGeometry(.19,16,12),skin,0,1.57,-.005);
-  part(new THREE.SphereGeometry(.215,16,10),dark,0,1.69,.015);
+  part(new THREE.SphereGeometry(.215,16,10),new THREE.MeshStandardMaterial({color:palette.helmet,roughness:.8}),0,1.69,.015);
   part(new THREE.BoxGeometry(.27,.085,.12),visor,0,1.61,-.16);
   // Compact rifle held across the front of the character.
   const gun=new THREE.Group();
