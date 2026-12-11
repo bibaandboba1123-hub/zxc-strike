@@ -52,12 +52,12 @@ export class Game {
    if(e.code==='KeyR')this.reload();
    if(e.code==='Digit1')this.switchWeapon(0);if(e.code==='Digit2')this.switchWeapon(1);if(e.code==='Digit3')this.switchWeapon(2);if(e.code==='Digit4')this.switchWeapon(3);
    if(e.code==='KeyE')this.objectiveAction();
-   if(e.code==='KeyM'){this.playerTeam=this.playerTeam==='blue'?'red':'blue';this.player.spawn(this._playerSpawn());this.notify('TEAM: '+this.playerTeam.toUpperCase());this.spawnBots(this.mode==='1v1'?1:5);}
+   if(e.code==='KeyM'){this.playerTeam=this.playerTeam==='blue'?'red':'blue';this.player.spawn(this._playerSpawn());this.notify('TEAM: '+this.playerTeam.toUpperCase());this.spawnBots(this.mode==='1v1'?1:(this.mode==='bomb'?3:5));}
    if(e.code==='KeyB')this.toggleShop();
   });
  }
  _resetAmmo(){this.ammo=WEAPONS.map(w=>({mag:w.mag,reserve:w.reserve}));this.reloading=0;this.fireCooldown=0;this.input.fire=false;this.input.firePressed=false;}
- start(){this._resetAmmo();document.getElementById('extraHud')?.classList.remove('hidden');this.running=true;this.phase=this.mode==='bomb'?'buy':'live';this.buyTime=10;this.paused=false;document.getElementById('pausePanel')?.classList.add('hidden');document.getElementById('shopPanel')?.classList.add('hidden');this.input.aim=false;this.input.fire=false;this.input.firePressed=false;this.player.spawn(this._playerSpawn());this.spawnBots(this.mode==='1v1'?1:5);this.controls.lock();}
+ start(){this._resetAmmo();document.getElementById('extraHud')?.classList.remove('hidden');this.running=true;this.phase=this.mode==='bomb'?'buy':'live';this.buyTime=10;this.paused=false;document.getElementById('pausePanel')?.classList.add('hidden');document.getElementById('shopPanel')?.classList.add('hidden');this.input.aim=false;this.input.fire=false;this.input.firePressed=false;this.player.spawn(this._playerSpawn());this.spawnBots(this.mode==='1v1'?1:(this.mode==='bomb'?3:5));this.controls.lock();}
  resume(){this.paused=false;document.getElementById('pausePanel').classList.add('hidden');this.running=true;this.controls.lock();}
  toggleShop(){if(this.mode==='bomb'&&this.phase!=='buy'){this.notify('SHOP CLOSED DURING LIVE ROUND');return;}if(this.shopOpen){this.closeShop();return;}this.shopOpen=true;this.running=false;document.getElementById('shopPanel').classList.remove('hidden');if(document.pointerLockElement)document.exitPointerLock();}
  closeShop(){document.getElementById('shopPanel')?.classList.add('hidden');if(this.shopOpen){this.shopOpen=false;this.running=true;this.controls.lock();}}
@@ -69,7 +69,7 @@ export class Game {
   for(let radius=2;radius<=18;radius+=2){
    for(let a=0;a<Math.PI*2;a+=Math.PI/8){
     const x=base.x+Math.cos(a)*radius,z=base.z+Math.sin(a)*radius;
-    if(Math.abs(x)<29&&Math.abs(z)<29&&!this.physics.collidesAt(x,0,z,.42,1.8))return {...base,x,z};
+    if(Math.abs(x)<61&&Math.abs(z)<61&&!this.physics.collidesAt(x,0,z,.42,1.8))return {...base,x,z};
    }
   }
   return {...base,x:base.x,z:base.z};
@@ -298,7 +298,7 @@ export class Game {
   else {if(this.playerTeam===this.bombPlantTeam){this.notify('ATTACKERS CANNOT DEFUSE');return;}if(this.player.health<=0){this.notify('YOU ARE ELIMINATED');return;}if(!this.bombPosition||Math.hypot(p.x-this.bombPosition.x,p.z-this.bombPosition.z)>3.6){this.notify('MOVE CLOSER TO THE PLANTED BOMB');return;}this.bombPlanted=false;this.bombPlantTeam=null;this.bombPosition=null;this.score[0]++;this.notify('BOMB DEFUSED');this.nextRound();}
  }
  cycleMap(){const ids=Object.keys(MAPS),i=(ids.indexOf(this.mapId)+1)%ids.length;this.loadMap(ids[i]);}
- loadMap(id){this.map.dispose();this.mapId=id;this.map=buildMap(id,this.scene,this.physics,{shadows:1024});this._buildSites();this.player.spawn(this._playerSpawn());this.spawnBots(this.mode==='1v1'?1:5);document.getElementById('mapName').textContent=MAPS[id].name.toUpperCase();this.notify('MAP: '+MAPS[id].name);}
+ loadMap(id){this.map.dispose();this.mapId=id;this.map=buildMap(id,this.scene,this.physics,{shadows:1024});this._buildSites();this.player.spawn(this._playerSpawn());this.spawnBots(this.mode==='1v1'?1:(this.mode==='bomb'?3:5));document.getElementById('mapName').textContent=MAPS[id].name.toUpperCase();this.notify('MAP: '+MAPS[id].name);}
  notify(t){this.message=t;this.messageTime=1.5;}
  nextRound(){this._resetAmmo();this.round++;this.roundTime=100;this.buyTime=10;this.phase='buy';this.bombPlanted=false;this.bombPlantTeam=null;this.bombPosition=null;this.player.health=100;this.player.spawn(this._playerSpawn());this.bots.forEach(b=>{const sp=this.map.spawns[b.team==='blue'?0:1]||this.map.spawns[0],pos=this._safeSpawn(sp);b.body.pos.x=pos.x;b.body.pos.z=pos.z;b.mesh.position.set(pos.x,0,pos.z);b.hp=100;b.alive=true;b.mesh.visible=true;b.path=[];});}
  update(dt){
