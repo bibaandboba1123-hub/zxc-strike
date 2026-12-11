@@ -29,10 +29,10 @@ export class Game {
   el('extraHud',`<div id="topHud"><span id="mapName">SANDLINE</span><span id="teamInfo">BLUE UNIT</span><span id="roundInfo">ROUND 1</span><span id="scoreInfo">0 : 0</span><span id="timer">1:40</span></div><div id="weaponHud"><span id="weaponName">AK-47</span><br><b id="ammo">30 / 90</b></div><div id="centerMsg"></div><div id="bottomHud"><span id="armor">ARMOR 0</span><span id="rankInfo">SILVER I · 0 XP</span><span id="kills">K 0 / D 0</span></div><div id="bombHint">E — PLANT / DEFUSE</div>`);
   el('shopPanel',`<section class="shop-card"><div class="eyebrow">BUY MENU · B</div><h2>МАГАЗИН ОРУЖИЯ</h2><div class="shop-grid"><button data-buy="0">GLOCK-18 <small>БЕСПЛАТНО</small></button><button data-buy="1">AK-47 <small>$2700</small></button><button data-buy="2">AWM <small>$4750</small></button><button data-buy="3">M4A1-S <small>$3100</small></button></div><p>Выбор доступен в начале раунда. Нажмите B или Esc, чтобы закрыть.</p></section>`);
   el('pausePanel',`<section class="pause-card"><div class="eyebrow">MATCH PAUSED</div><h2>ПАУЗА</h2><button id="resumeBtn">ПРОДОЛЖИТЬ</button><button id="leaveBtn" class="secondary-btn">В ГЛАВНОЕ МЕНЮ</button></section>`);
-  document.getElementById('shopPanel').classList.add('hidden');document.getElementById('pausePanel').classList.add('hidden');
+  document.getElementById('extraHud').classList.add('hidden');document.getElementById('shopPanel').classList.add('hidden');document.getElementById('pausePanel').classList.add('hidden');
   document.querySelectorAll('[data-buy]').forEach(btn=>btn.addEventListener('click',()=>{const i=Number(btn.dataset.buy);this.switchWeapon(i);this.closeShop();}));
   document.getElementById('resumeBtn').addEventListener('click',()=>this.resume());
-  document.getElementById('leaveBtn').addEventListener('click',()=>{this.paused=false;document.getElementById('pausePanel').classList.add('hidden');document.getElementById('hud').classList.add('hidden');document.getElementById('menu').classList.remove('hidden');});
+  document.getElementById('leaveBtn').addEventListener('click',()=>{this.paused=false;document.getElementById('pausePanel').classList.add('hidden');document.getElementById('hud').classList.add('hidden');document.getElementById('extraHud')?.classList.add('hidden');document.getElementById('menu').classList.remove('hidden');});
   this.hpEl=document.getElementById('hpVal');
  }
  _bind(){
@@ -57,7 +57,7 @@ export class Game {
   });
  }
  _resetAmmo(){this.ammo=WEAPONS.map(w=>({mag:w.mag,reserve:w.reserve}));this.reloading=0;this.fireCooldown=0;this.input.fire=false;this.input.firePressed=false;}
- start(){this._resetAmmo();this.running=true;this.phase=this.mode==='bomb'?'buy':'live';this.buyTime=10;this.paused=false;document.getElementById('pausePanel')?.classList.add('hidden');document.getElementById('shopPanel')?.classList.add('hidden');this.input.aim=false;this.input.fire=false;this.input.firePressed=false;this.player.spawn(this._playerSpawn());this.spawnBots(this.mode==='1v1'?1:5);this.controls.lock();}
+ start(){this._resetAmmo();document.getElementById('extraHud')?.classList.remove('hidden');this.running=true;this.phase=this.mode==='bomb'?'buy':'live';this.buyTime=10;this.paused=false;document.getElementById('pausePanel')?.classList.add('hidden');document.getElementById('shopPanel')?.classList.add('hidden');this.input.aim=false;this.input.fire=false;this.input.firePressed=false;this.player.spawn(this._playerSpawn());this.spawnBots(this.mode==='1v1'?1:5);this.controls.lock();}
  resume(){this.paused=false;document.getElementById('pausePanel').classList.add('hidden');this.running=true;this.controls.lock();}
  toggleShop(){if(this.mode==='bomb'&&this.phase!=='buy'){this.notify('SHOP CLOSED DURING LIVE ROUND');return;}if(this.shopOpen){this.closeShop();return;}this.shopOpen=true;this.running=false;document.getElementById('shopPanel').classList.remove('hidden');if(document.pointerLockElement)document.exitPointerLock();}
  closeShop(){document.getElementById('shopPanel')?.classList.add('hidden');if(this.shopOpen){this.shopOpen=false;this.running=true;this.controls.lock();}}
