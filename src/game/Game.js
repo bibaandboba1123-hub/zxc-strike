@@ -21,17 +21,19 @@ export class Game {
   this.physics=new Physics();this.player=new Player();this.input=new InputManager();this.controls=new DesktopControls(canvas,this.input);
   this.clock=new THREE.Clock();this.mapId='sandline';this.map=buildMap(this.mapId,this.scene,this.physics,{shadows:1024});this.player.spawn(this._safeSpawn(this.map.spawns[0]));
   this.botGroup=new THREE.Group();this.scene.add(this.botGroup);this.bots=[];this.siteGroup=new THREE.Group();this.scene.add(this.siteGroup);this._buildSites();this.score=[0,0];this.kills=0;this.deaths=0;this.xp=0;this.rank=0;
-  this.round=1;this.roundTime=100;this.buyTime=10;this.phase='buy';this.mode='deathmatch';this.siteGroup.visible=false;this.playerTeam='blue';this.agentByTeam={blue:'sentinel',red:'raider'};this.bombPlanted=false;this.bombPlantTeam=null;this.bombPosition=null;this.bombTimer=0;this.fireCooldown=0;this.reloading=0;this.weaponIndex=1;this.weaponSkin='#303b49';this.gloveColor='#252d36';this.handSide='right';this.suppressorOn=true;this.recoilPitch=0;this.recoilYaw=0;this.weaponKick=0;this.targetFov=75;
+  this.round=1;this.roundTime=100;this.buyTime=10;this.phase='buy';this.mode='deathmatch';this.roundEndTimer=0;this.isSpectating=false;this.spectatorIndex=0;this.remotePlayers=[];this.siteGroup.visible=false;this.playerTeam='blue';this.agentByTeam={blue:'sentinel',red:'raider'};this.bombPlanted=false;this.bombPlantTeam=null;this.bombPosition=null;this.bombTimer=0;this.fireCooldown=0;this.reloading=0;this.weaponIndex=1;this.weaponSkin='#303b49';this.gloveColor='#252d36';this.handSide='right';this.suppressorOn=true;this.recoilPitch=0;this.recoilYaw=0;this.weaponKick=0;this.targetFov=75;
   this.ammo=WEAPONS.map(w=>({mag:w.mag,reserve:w.reserve}));this.message='';this.messageTime=0;this._buildUI();this._bind();this._createViewWeapon();this.spawnBots(this.mode==='1v1'?1:(this.mode==='bomb'?3:5));this.resize();window.addEventListener('resize',()=>this.resize());
  }
  _buildUI(){
   const el=(id,html)=>{let n=document.getElementById(id);if(!n){n=document.createElement('div');n.id=id;document.body.append(n);}n.innerHTML=html;return n;};
-  el('extraHud',`<div id="topHud"><span id="mapName">SANDLINE</span><span id="teamInfo">BLUE UNIT</span><span id="roundInfo">ROUND 1</span><span id="scoreInfo">0 : 0</span><span id="timer">1:40</span></div><div id="weaponHud"><span id="weaponName">AK-47</span><br><b id="ammo">30 / 90</b></div><div id="centerMsg"></div><div id="bottomHud"><span id="armor">ARMOR 0</span><span id="rankInfo">SILVER I · 0 XP</span><span id="kills">K 0 / D 0</span></div><div id="bombHint">E — PLANT / DEFUSE</div>`);
+  el('extraHud',`<div id="topHud"><span id="scoreInfo">0 CT : T 0</span><span id="timer">1:40</span></div><div id="spectatorPanel" class="hidden"><div class="spectator-heading">SPECTATING</div><div id="spectatorTarget">WAITING FOR NEXT ROUND</div><div class="spectator-controls"><button id="spectatorPrev" type="button">‹ PREV</button><button id="spectatorNext" type="button">NEXT ›</button></div><div class="spectator-foot">[ / ] SWITCH PLAYER</div></div><div id="weaponHud"><span id="weaponName">AK-47</span><br><b id="ammo">30 / 90</b></div><div id="centerMsg"></div><div id="bottomHud"><span id="armor">ARMOR 0</span><span id="rankInfo">SILVER I · 0 XP</span><span id="kills">K 0 / D 0</span></div><div id="bombHint">E — PLANT / DEFUSE</div>`);
   el('shopPanel',`<section class="shop-card"><div class="eyebrow">BUY MENU · B</div><h2>МАГАЗИН ОРУЖИЯ</h2><div class="shop-grid"><button data-buy="0">GLOCK-18 <small>БЕСПЛАТНО</small></button><button data-buy="1">AK-47 <small>$2700</small></button><button data-buy="2">AWM <small>$4750</small></button><button data-buy="3">M4A1-S <small>$3100</small></button></div><p>Выбор доступен в начале раунда. Нажмите B или Esc, чтобы закрыть.</p></section>`);
   el('pausePanel',`<section class="pause-card"><div class="eyebrow">MATCH PAUSED</div><h2>ПАУЗА</h2><button id="resumeBtn">ПРОДОЛЖИТЬ</button><button id="leaveBtn" class="secondary-btn">В ГЛАВНОЕ МЕНЮ</button></section>`);
   document.getElementById('extraHud').classList.add('hidden');document.getElementById('shopPanel').classList.add('hidden');document.getElementById('pausePanel').classList.add('hidden');
   document.querySelectorAll('[data-buy]').forEach(btn=>btn.addEventListener('click',()=>{const i=Number(btn.dataset.buy);this.switchWeapon(i);this.closeShop();}));
   document.getElementById('resumeBtn').addEventListener('click',()=>this.resume());
+  document.getElementById('spectatorPrev').addEventListener('click',()=>this.setSpectatorTarget(-1));
+  document.getElementById('spectatorNext').addEventListener('click',()=>this.setSpectatorTarget(1));
   document.getElementById('leaveBtn').addEventListener('click',()=>{this.paused=false;document.getElementById('pausePanel').classList.add('hidden');document.getElementById('hud').classList.add('hidden');document.getElementById('extraHud')?.classList.add('hidden');document.getElementById('menu').classList.remove('hidden');});
   this.hpEl=document.getElementById('hpVal');
  }
@@ -39,6 +41,7 @@ export class Game {
   this.controls.onUnlock=()=>{if(this.shopOpen)return;if(this.running){this.running=false;this.paused=true;document.getElementById('pausePanel').classList.remove('hidden');}};
   document.addEventListener('mousedown',e=>{
    if(!this.running)return;
+   if(this.isSpectating)return;
    if(e.button===0){this.input.fire=true;this.input.firePressed=true;}
    if(e.button===2){e.preventDefault();if(this.weaponIndex===3){this.suppressorOn=!this.suppressorOn;this._createViewWeapon();this.notify(this.suppressorOn?'SUPPRESSOR ATTACHED':'SUPPRESSOR REMOVED');}else this.input.aim=true;}
   });
@@ -49,6 +52,7 @@ export class Game {
   this.canvas.addEventListener('contextmenu',e=>e.preventDefault());
   document.addEventListener('keydown',e=>{
    if(!this.running)return;
+   if(this.isSpectating){if(e.code==='BracketLeft')this.setSpectatorTarget(-1);if(e.code==='BracketRight')this.setSpectatorTarget(1);return;}
    if(e.code==='KeyR')this.reload();
    if(e.code==='Digit1')this.switchWeapon(0);if(e.code==='Digit2')this.switchWeapon(1);if(e.code==='Digit3')this.switchWeapon(2);if(e.code==='Digit4')this.switchWeapon(3);
    if(e.code==='KeyE')this.objectiveAction();
@@ -57,7 +61,7 @@ export class Game {
   });
  }
  _resetAmmo(){this.ammo=WEAPONS.map(w=>({mag:w.mag,reserve:w.reserve}));this.reloading=0;this.fireCooldown=0;this.input.fire=false;this.input.firePressed=false;}
- start(){this._resetAmmo();document.getElementById('extraHud')?.classList.remove('hidden');this.running=true;this.phase=this.mode==='bomb'?'buy':'live';this.buyTime=10;this.paused=false;document.getElementById('pausePanel')?.classList.add('hidden');document.getElementById('shopPanel')?.classList.add('hidden');this.input.aim=false;this.input.fire=false;this.input.firePressed=false;this.player.spawn(this._playerSpawn());this.spawnBots(this.mode==='1v1'?1:(this.mode==='bomb'?3:5));this.controls.lock();}
+ start(){this._resetAmmo();this.isSpectating=false;document.getElementById('spectatorPanel')?.classList.add('hidden');document.getElementById('extraHud')?.classList.remove('hidden');this.running=true;this.phase=this.mode==='bomb'?'buy':'live';this.buyTime=10;this.paused=false;document.getElementById('pausePanel')?.classList.add('hidden');document.getElementById('shopPanel')?.classList.add('hidden');this.input.aim=false;this.input.fire=false;this.input.firePressed=false;this.player.spawn(this._playerSpawn());this.spawnBots(this.mode==='1v1'?1:(this.mode==='bomb'?3:5));this.controls.lock();}
  resume(){this.paused=false;document.getElementById('pausePanel').classList.add('hidden');this.running=true;this.controls.lock();}
  toggleShop(){if(this.mode==='bomb'&&this.phase!=='buy'){this.notify('SHOP CLOSED DURING LIVE ROUND');return;}if(this.shopOpen){this.closeShop();return;}this.shopOpen=true;this.running=false;document.getElementById('shopPanel').classList.remove('hidden');if(document.pointerLockElement)document.exitPointerLock();}
  closeShop(){document.getElementById('shopPanel')?.classList.add('hidden');if(this.shopOpen){this.shopOpen=false;this.running=true;this.controls.lock();}}
@@ -283,7 +287,7 @@ export class Game {
   let hit=null,best=wall;
   for(const b of this.bots){if(!b.alive||b.team===this.playerTeam)continue;const to=b.mesh.position.clone().add(new THREE.Vector3(0,1.0,0)).sub(origin);const t=to.dot(dir);if(t<0||t>best)continue;const closest=origin.clone().addScaledVector(dir,t);if(closest.distanceTo(b.mesh.position.clone().add(new THREE.Vector3(0,1.0,0)))<.52){best=t;hit=b;}}
   const traceDistance=hit?best:(Number.isFinite(wall)?Math.min(wall,45):45);this._showShotTrace(origin,dir,traceDistance,!!hit);
-  if(hit){hit.hp-=w.damage;if(hit.hp<=0){hit.alive=false;hit.mesh.visible=false;this.kills++;this.score[0]++;this.xp+=100;this.notify('ELIMINATION +100 XP');if(this.mode!=='bomb')setTimeout(()=>this.respawnBot(hit),1800);}else this.notify('HIT');}
+  if(hit){hit.hp-=w.damage;if(hit.hp<=0){hit.alive=false;hit.mesh.visible=false;this.kills++;this.xp+=100;this.notify('ELIMINATION +100 XP');if(this.mode!=='bomb')setTimeout(()=>this.respawnBot(hit),1800);}else this.notify('HIT');}
   this._hud();
  }
  _showShotTrace(origin,dir,distance,didHit){
@@ -297,24 +301,24 @@ export class Game {
  respawnBot(b){if(!this.running)return;const s=this.map.spawns[b.team==='blue'?0:1]||this.map.spawns[0],pos=this._safeSpawn(s),x=pos.x,z=pos.z;b.body.pos.x=x;b.body.pos.z=z;b.mesh.position.set(x,0,z);b.hp=100;b.alive=true;b.mesh.visible=true;}
  objectiveAction(){
   if(this.mode!=='bomb'){this.notify('BOMB MODE IS NOT ACTIVE');return;}
-  if(this.phase!=='live'){this.notify('WAIT FOR THE ROUND TO START');return;}
+  if(this.phase!=='live'&&!(this.phase==='planted'&&this.bombPlanted)){this.notify('WAIT FOR THE ROUND TO START');return;}
   const p=this.player.pos,site=(this.map.def.sites||[]).find(s=>Math.hypot(p.x-s.x,p.z-s.z)<3.6);
   if(!site){this.notify('MOVE TO SITE A OR B');return;}
   const spawnPoints=this.map.spawns||[];if(spawnPoints.some(sp=>Math.hypot(p.x-sp.x,p.z-sp.z)<9)){this.notify('PLANTING IS DISABLED NEAR SPAWNS');return;}
   if(!this.bombPlanted){if(this.playerTeam!=='red'){this.notify('ONLY RED UNIT CAN PLANT');return;}this.bombPlanted=true;this.bombPlantTeam='red';this.bombPosition={x:p.x,z:p.z};this.bombTimer=35;this.phase='planted';this.notify('BOMB PLANTED AT '+site.name);}
-  else {if(this.playerTeam===this.bombPlantTeam){this.notify('ATTACKERS CANNOT DEFUSE');return;}if(this.player.health<=0){this.notify('YOU ARE ELIMINATED');return;}if(!this.bombPosition||Math.hypot(p.x-this.bombPosition.x,p.z-this.bombPosition.z)>3.6){this.notify('MOVE CLOSER TO THE PLANTED BOMB');return;}this.bombPlanted=false;this.bombPlantTeam=null;this.bombPosition=null;this.score[0]++;this.notify('BOMB DEFUSED');this.nextRound();}
+  else {if(this.playerTeam===this.bombPlantTeam){this.notify('ATTACKERS CANNOT DEFUSE');return;}if(this.player.health<=0){this.notify('YOU ARE ELIMINATED');return;}if(!this.bombPosition||Math.hypot(p.x-this.bombPosition.x,p.z-this.bombPosition.z)>3.6){this.notify('MOVE CLOSER TO THE PLANTED BOMB');return;}this.bombPlanted=false;this.bombPlantTeam=null;this.bombPosition=null;this.finishRound('blue','BOMB DEFUSED · CT WIN');}
  }
  cycleMap(){const ids=Object.keys(MAPS),i=(ids.indexOf(this.mapId)+1)%ids.length;this.loadMap(ids[i]);}
- loadMap(id){this.map.dispose();this.mapId=id;this.map=buildMap(id,this.scene,this.physics,{shadows:1024});this._buildSites();this.player.spawn(this._playerSpawn());this.spawnBots(this.mode==='1v1'?1:(this.mode==='bomb'?3:5));document.getElementById('mapName').textContent=MAPS[id].name.toUpperCase();this.notify('MAP: '+MAPS[id].name);}
+ loadMap(id){this.map.dispose();this.mapId=id;this.map=buildMap(id,this.scene,this.physics,{shadows:1024});this._buildSites();this.player.spawn(this._playerSpawn());this.spawnBots(this.mode==='1v1'?1:(this.mode==='bomb'?3:5));this.notify('MAP: '+MAPS[id].name);}
  notify(t){this.message=t;this.messageTime=1.5;}
- nextRound(){this._resetAmmo();this.round++;this.roundTime=100;this.buyTime=10;this.phase='buy';this.bombPlanted=false;this.bombPlantTeam=null;this.bombPosition=null;this.player.health=100;this.player.spawn(this._playerSpawn());this.bots.forEach(b=>{const sp=this.map.spawns[b.team==='blue'?0:1]||this.map.spawns[0],pos=this._safeSpawn(sp);b.body.pos.x=pos.x;b.body.pos.z=pos.z;b.mesh.position.set(pos.x,0,pos.z);b.hp=100;b.alive=true;b.mesh.visible=true;b.path=[];});}
+ nextRound(){this._resetAmmo();this.round++;this.roundTime=100;this.buyTime=10;this.phase='buy';this.roundEndTimer=0;this.isSpectating=false;document.getElementById('spectatorPanel')?.classList.add('hidden');this.bombPlanted=false;this.bombPlantTeam=null;this.bombPosition=null;this.player.health=100;this.player.spawn(this._playerSpawn());this.bots.forEach(b=>{const sp=this.map.spawns[b.team==='blue'?0:1]||this.map.spawns[0],pos=this._safeSpawn(sp);b.body.pos.x=pos.x;b.body.pos.z=pos.z;b.mesh.position.set(pos.x,0,pos.z);b.hp=100;b.alive=true;b.mesh.visible=true;b.path=[];});}
  update(dt){
-  const look=this.input.consumeLook();this.player.update(dt,this.input,this.physics,look);
+  const look=this.input.consumeLook();if(!this.isSpectating)this.player.update(dt,this.input,this.physics,look);
   this.camera.position.set(this.player.pos.x,this.player.pos.y+this.player.eye,this.player.pos.z);this.camera.rotation.set(this.player.pitch-this.recoilPitch,this.player.yaw+this.recoilYaw,0);
   this.fireCooldown=Math.max(0,this.fireCooldown-dt);if(this.reloading>0){this.reloading-=dt;if(this.reloading<=0)this._finishReload();}
   const w=WEAPONS[this.weaponIndex];
-  if(w.auto&&this.input.fire)this.shoot();
-  else if(!w.auto&&this.input.firePressed){this.shoot();this.input.firePressed=false;}
+  if(!this.isSpectating){if(w.auto&&this.input.fire)this.shoot();
+  else if(!w.auto&&this.input.firePressed){this.shoot();this.input.firePressed=false;}}
   // Smooth aim zoom and recoil recovery.
   this.targetFov=this.input.aim?(this.weaponIndex===2?24:52):this.baseFov;
   this.camera.fov=THREE.MathUtils.damp(this.camera.fov,this.targetFov,14,dt);
@@ -370,27 +374,67 @@ export class Game {
     b.shoot=(b.team===this.playerTeam?1.25:.85)+Math.random()*.35;
     const accuracy=Math.max(.45,.9-targetDist*.012);
     if(Math.random()<accuracy){
-     if(target.player){this.player.health-=8;if(this.player.health<=0)this.playerDied();}
+     if(target.player){if(!this.isSpectating){this.player.health-=8;if(this.player.health<=0)this.playerDied();}}
      else if(target.bot){target.bot.hp-=12;if(target.bot.hp<=0){target.bot.alive=false;target.bot.mesh.visible=false;if(this.mode!=='bomb')setTimeout(()=>this.respawnBot(target.bot),2200);}}
     }
    }
   });
   if(this.mode==='bomb'&&this.phase==='buy'){this.buyTime-=dt;if(this.buyTime<=0){this.phase='live';this.notify('ROUND START');this.closeShop();}}
-  if(this.mode==='bomb'&&this.bombPlanted){this.bombTimer-=dt;if(this.bombTimer<=0){this.score[1]++;this.notify('BOMB EXPLODED');this.nextRound();}}
-  else if(this.mode==='bomb'&&this.phase==='live'){this.roundTime-=dt;if(this.roundTime<=0)this.nextRound();}
+  if(this.mode==='bomb'&&this.phase==='planted'){this.bombTimer-=dt;if(this.bombTimer<=0)this.finishRound('red','BOMB EXPLODED');}
+  else if(this.mode==='bomb'&&this.phase==='live'){this.roundTime-=dt;if(this.roundTime<=0)this.finishRound('blue','TIME EXPIRED');}
+  if(this.mode==='bomb'&&this.phase==='roundEnd'){this.roundEndTimer-=dt;if(this.roundEndTimer<=0)this.nextRound();}
+  if(this.isSpectating)this._updateSpectatorCamera(dt);
   if(this.messageTime>0)this.messageTime-=dt;
   this._hud();this._drawMinimap();
  }
- playerDied(){this.deaths++;this.score[1]++;this.player.health=0;if(this.mode==='bomb'){this.phase='spectating';this.notify('ELIMINATED · WAIT FOR NEXT ROUND');}else{this.player.spawn(this._playerSpawn());this.player.health=100;this.notify('YOU WERE ELIMINATED');}}
+ finishRound(winner,message){
+  if(this.phase==='roundEnd')return;
+  this.score[winner==='blue'?0:1]++;this.phase='roundEnd';this.roundEndTimer=4;this.input.fire=false;this.input.firePressed=false;this.notify(message+' · NEXT ROUND IN 4');
+ }
+ _spectatorTargets(){
+  const bots=this.bots.filter(b=>b.alive&&b.mesh.visible).map((b,i)=>({mesh:b.mesh,name:'BOT '+(i+1),team:b.team}));
+  const players=(this.remotePlayers||[]).filter(p=>p&&p.mesh&&p.alive!==false).map(p=>({mesh:p.mesh,name:p.name||'PLAYER',team:p.team||'blue'}));
+  return [...bots,...players];
+ }
+ setSpectatorTarget(delta){
+  const targets=this._spectatorTargets();
+  if(!targets.length){this.spectatorIndex=0;this._updateSpectatorLabel();return;}
+  this.spectatorIndex=(this.spectatorIndex+delta+targets.length)%targets.length;
+  this._updateSpectatorLabel();
+ }
+ _updateSpectatorLabel(){
+  const targets=this._spectatorTargets(),target=targets[this.spectatorIndex];
+  const label=document.getElementById('spectatorTarget');
+  if(label)label.textContent=target?target.name+' · '+target.team.toUpperCase():'WAITING FOR NEXT ROUND';
+ }
+ _updateSpectatorCamera(dt){
+  const targets=this._spectatorTargets();
+  if(!targets.length){this._updateSpectatorLabel();return;}
+  this.spectatorIndex=((this.spectatorIndex%targets.length)+targets.length)%targets.length;
+  const target=targets[this.spectatorIndex],mesh=target.mesh;
+  this._updateSpectatorLabel();
+  const yaw=mesh.rotation.y,desired=new THREE.Vector3(mesh.position.x+Math.sin(yaw)*5,mesh.position.y+2.4,mesh.position.z+Math.cos(yaw)*5);
+  this.camera.position.lerp(desired,Math.min(1,dt*5));
+  this.camera.lookAt(mesh.position.x,mesh.position.y+1.1,mesh.position.z);
+ }
+ playerDied(){
+  if(this.isSpectating)return;
+  this.deaths++;this.player.health=0;
+  if(this.mode==='bomb'){
+   this.isSpectating=true;this.spectatorIndex=0;document.getElementById('spectatorPanel')?.classList.remove('hidden');
+   if(document.pointerLockElement)document.exitPointerLock();
+   this.input.fire=false;this.input.firePressed=false;this.input.aim=false;
+   this.notify('ELIMINATED · SPECTATING UNTIL NEXT ROUND');this._updateSpectatorLabel();
+  }else{this.player.spawn(this._playerSpawn());this.player.health=100;this.notify('YOU WERE ELIMINATED');}
+ }
  _hud(){
   if(!this.hpEl)return;this.hpEl.textContent=Math.max(0,Math.round(this.player.health));
   const a=this.ammo[this.weaponIndex],w=WEAPONS[this.weaponIndex];
   document.getElementById('ammo').textContent=`${a.mag} / ${a.reserve}${this.reloading>0?' · RELOADING':''}`;
   document.getElementById('weaponName').textContent=w.name;
-  document.getElementById('scoreInfo').textContent=this.score.join(' : ');
-  document.getElementById('roundInfo').textContent=`${this.mode.toUpperCase()} · ROUND ${this.round}`;
-  const ti=document.getElementById('teamInfo');if(ti)ti.textContent=this.playerTeam.toUpperCase()+' UNIT';
-  const t=this.bombPlanted?this.bombTimer:this.roundTime;document.getElementById('timer').textContent=`${Math.max(0,Math.floor(t/60))}:${String(Math.max(0,Math.floor(t%60))).padStart(2,'0')}`;
+  document.getElementById('scoreInfo').textContent=`${this.score[0]} CT : T ${this.score[1]}`;
+  const timer=document.getElementById('timer');if(timer){const showTimer=this.mode==='bomb';timer.style.display=showTimer?'':'none';const t=this.bombPlanted?this.bombTimer:(this.phase==='buy'?this.buyTime:this.roundTime);timer.textContent=this.phase==='roundEnd'?'NEXT ROUND':`${Math.max(0,Math.floor(t/60))}:${String(Math.max(0,Math.floor(t%60))).padStart(2,'0')}`;}
+  const spectator=document.getElementById('spectatorPanel');if(spectator)spectator.classList.toggle('hidden',!this.isSpectating);
   document.getElementById('rankInfo').textContent=`${RANKS[Math.min(RANKS.length-1,Math.floor(this.xp/500))]} · ${this.xp} XP`;
   document.getElementById('kills').textContent=`K ${this.kills} / D ${this.deaths}`;
   document.getElementById('centerMsg').textContent=this.messageTime>0?this.message:'';
