@@ -62,4 +62,4 @@ const navButtons=[...document.querySelectorAll('[data-menu-tab]')],menuPages=[..
 function showMenuPage(name){navButtons.forEach(b=>b.classList.toggle('active',b.dataset.menuTab===name));menuPages.forEach(p=>p.classList.toggle('active',p.dataset.menuPage===name));}
 navButtons.forEach(b=>b.addEventListener('click',()=>{if(b.dataset.menuTab==='settings'){showMenuPage('settings');return;}showMenuPage(b.dataset.menuTab);}));
 
-game.controls.onUnlock=()=>{if(game.shopOpen||!game.running)return;game.running=false;game.paused=true;document.getElementById('pausePanel').classList.remove('hidden');};game.loop();
+game.controls.onUnlock=()=>{if(game.shopOpen||game.isSpectating||!game.running)return;game.running=false;game.paused=true;document.getElementById('pausePanel').classList.remove('hidden');};game.loop();
