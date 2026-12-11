@@ -22,6 +22,24 @@ const loadout={weapon:document.getElementById('loadoutWeapon'),skin:document.get
 function applyLoadout(){game.weaponSkin=loadout.skin.value;game.handSide=loadout.hand.value;game.gloveColor=loadout.glove.value;game.switchWeapon(Number(loadout.weapon.value));const names=['GLOCK-18','AK-47','AWM','M4A1-S'];const preview=document.getElementById('previewWeaponName');if(preview)preview.textContent=names[Number(loadout.weapon.value)]||'AK-47';const rifle=document.querySelector('.preview-rifle');if(rifle)rifle.style.setProperty('--preview-skin',loadout.skin.value);const gun=document.querySelector('.preview-rifle');if(gun)gun.style.background=loadout.skin.value;}
 [loadout.skin,loadout.hand,loadout.glove,loadout.weapon].forEach(el=>el.addEventListener('change',applyLoadout));applyLoadout();
 function start(){closeSettings();applyLoadout();game.mode=document.getElementById('modeSelect').value;game.playerTeam=document.getElementById('teamSelect').value;game.loadMap(document.getElementById('mapSelect').value);menu.classList.add('hidden');hud.classList.remove('hidden');game.start();}
+
+const modeSelect=document.getElementById('modeSelect');
+const modeBrief={
+ '1v1':{code:'MODE / DUEL',name:'1v1 · DUEL',text:'Короткий матч один на один. Минимальный состав и отдельная настройка дуэли.',meta:'FORMAT',value:'1 PLAYER + 1 BOT'},
+ deathmatch:{code:'MODE / FREE PLAY',name:'DEATHMATCH',text:'Свободный матч без раундовой структуры. Выбор карты и стороны остаётся общим.',meta:'FORMAT',value:'FREE MATCH'},
+ bomb:{code:'MODE / ROUND OBJECTIVE',name:'BOMB / DEFUSE',text:'Отдельный раундовый режим с командами, таймером раунда и площадками A/B. Его параметры не должны наследоваться от Deathmatch или 1v1.',meta:'OBJECTIVES',value:'ROUND · SITES A / B'}
+};
+function updateModeBrief(){
+ const cfg=modeBrief[modeSelect.value]||modeBrief.deathmatch;
+ document.getElementById('modeBriefCode').textContent=cfg.code;
+ document.getElementById('modeBriefName').textContent=cfg.name;
+ document.getElementById('modeBriefText').textContent=cfg.text;
+ document.getElementById('modeBriefMeta').innerHTML='<span>'+cfg.meta+'</span><b>'+cfg.value+'</b>';
+ document.getElementById('playBtn').querySelector('span').textContent=modeSelect.value==='bomb'?'START ROUND':'DEPLOY';
+}
+modeSelect.addEventListener('change',updateModeBrief);
+updateModeBrief();
+
 document.getElementById('playBtn').addEventListener('click',start);
 // Main menu navigation: independent pages, no accidental match start.
 const navButtons=[...document.querySelectorAll('[data-menu-tab]')],menuPages=[...document.querySelectorAll('[data-menu-page]')];
