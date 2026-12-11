@@ -30,7 +30,7 @@ function makeBoxes(id){
  }
  // common cover crates
  for(const [x,z] of [[-10,-24],[10,-24],[-10,24],[10,24],[-24,0],[24,0],[-5,0],[5,0]]) add('crate',x,z,2.5,2.5,1.8);
- return B;
+ return B.map(([mat,x,y,z,w,h,d])=>[mat,x*2,y,z*2,w*2,h,d*2]);
 }
 export const MAPS={
  sandline:{name:'Sandline',sky:0xf2c88b,fog:[0xe9c694,25,90],sun:0xfff1d0,sites:[{name:'A',x:-18,z:-18},{name:'B',x:18,z:18}],spawns:[{x:-26,z:26,yaw:Math.PI/4},{x:26,z:-26,yaw:-3*Math.PI/4}]},
@@ -40,7 +40,7 @@ export const MAPS={
  night:{name:'Nightfall',sky:0x101a2c,fog:[0x101a2c,16,70],sun:0x879cc8,sites:[{name:'A',x:-20,z:-20},{name:'B',x:20,z:20}],spawns:[{x:-25,z:-25,yaw:Math.PI/4},{x:25,z:25,yaw:-3*Math.PI/4}]}
 };
 export function buildMap(id,scene,physics,quality={}){
- const def=MAPS[id]||MAPS.sandline, group=new THREE.Group(); physics.clear();
+ const raw=MAPS[id]||MAPS.sandline;\n const def={...raw,sites:raw.sites.map(s=>({...s,x:s.x*2,z:s.z*2})),spawns:raw.spawns.map(s=>({...s,x:s.x*2,z:s.z*2}))};\n const group=new THREE.Group(); physics.clear();
  scene.background=new THREE.Color(def.sky); scene.fog=new THREE.Fog(def.fog[0],def.fog[1],quality.viewDistance||def.fog[2]);
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:id==='night'?0x202936:0x77736b,roughness:1}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;group.add(ground);
@@ -59,10 +59,10 @@ export function buildMap(id,scene,physics,quality={}){
   overpass:[[-12,-24,0x77848d],[12,-24,0x77848d],[-12,24,0x77848d],[12,24,0x77848d]],
   night:[[-22,0,0x3b5c88],[22,0,0x3b5c88],[0,-22,0x3b5c88],[0,22,0x3b5c88]]
  };
- for(const [x,z,color] of (landmarkSets[id]||[])){
+ for(const [rawX,rawZ,color] of (landmarkSets[id]||[])){\n  const x=rawX*2,z=rawZ*2;
   const mat=new THREE.MeshStandardMaterial({color,roughness:.75,metalness:id==='warehouse'?.35:.05,emissive:id==='night'?color:0x000000,emissiveIntensity:id==='night'?.12:0});
-  const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.15,4.8,8),mat);pillar.position.set(x,2.4,z);pillar.castShadow=true;pillar.receiveShadow=true;group.add(pillar);physics.addBox(x,2.4,z,2,4.8,2);
-  const cap=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.3,.22,8),new THREE.MeshStandardMaterial({color:id==='night'?0x43c6d5:0x303b48,metalness:.4,roughness:.45}));cap.position.set(x,4.9,z);group.add(cap);
+  const pillar=new THREE.Mesh(new THREE.CylinderGeometry(1.8,2.3,7.2,8),mat);pillar.position.set(x,2.4,z);pillar.castShadow=true;pillar.receiveShadow=true;group.add(pillar);physics.addBox(x,3.6,z,4,7.2,4);
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,.32,8),new THREE.MeshStandardMaterial({color:id==='night'?0x43c6d5:0x303b48,metalness:.4,roughness:.45}));cap.position.set(x,7.36,z);group.add(cap);
  }
  scene.add(group);return {def,spawns:def.spawns,dispose(){scene.remove(group);group.traverse(o=>{if(o.material)o.material.dispose?.();if(o.geometry)o.geometry.dispose?.();});}};
 }
