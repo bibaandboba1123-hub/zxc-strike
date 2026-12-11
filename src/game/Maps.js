@@ -54,7 +54,13 @@ export const MAPS={
  dust:{name:'Dust II',sky:0xb8a17e,fog:[0xb8a17e,28,95],sun:0xffe0ae,sites:[{name:'A',x:-20,z:18},{name:'B',x:20,z:-18}],spawns:[{x:-26,z:0,yaw:Math.PI/2},{x:26,z:0,yaw:-Math.PI/2}]},
  warehouse:{name:'Warehouse',sky:0x59636b,fog:[0x59636b,22,85],sun:0xcbd8e5,sites:[{name:'A',x:-18,z:0},{name:'B',x:18,z:0}],spawns:[{x:-25,z:-25,yaw:Math.PI/4},{x:25,z:25,yaw:-3*Math.PI/4}]},
  overpass:{name:'Overpass',sky:0x77858b,fog:[0x77858b,24,90],sun:0xe0e9ed,sites:[{name:'A',x:0,z:-22},{name:'B',x:0,z:22}],spawns:[{x:-25,z:20,yaw:Math.PI/4},{x:25,z:-20,yaw:-3*Math.PI/4}]},
- night:{name:'Nightfall',sky:0x101a2c,fog:[0x101a2c,16,70],sun:0x879cc8,sites:[{name:'A',x:-20,z:-20},{name:'B',x:20,z:20}],spawns:[{x:-25,z:-25,yaw:Math.PI/4},{x:25,z:25,yaw:-3*Math.PI/4}]}
+ night:{name:'Nightfall',sky:0x101a2c,fog:[0x101a2c,16,70],sun:0x879cc8,sites:[{name:'A',x:-20,z:-20},{name:'B',x:20,z:20}],spawns:[{x:-25,z:-25,yaw:Math.PI/4},{x:25,z:25,yaw:-3*Math.PI/4}]},
+ quarry:{name:'Quarry',sky:0xb4a18b,fog:[0xb4a18b,24,88],sun:0xffe0b4,sites:[],spawns:[{x:-24,z:20,yaw:Math.PI/4},{x:24,z:-20,yaw:-3*Math.PI/4}]},
+ metro:{name:'Metro',sky:0x77818b,fog:[0x77818b,18,75],sun:0xcbd7e4,sites:[],spawns:[{x:-24,z:0,yaw:Math.PI/2},{x:24,z:0,yaw:-Math.PI/2}]},
+ refinery:{name:'Refinery',sky:0x65717a,fog:[0x65717a,20,82],sun:0xd7e0e4,sites:[],spawns:[{x:-24,z:-24,yaw:Math.PI/4},{x:24,z:24,yaw:-3*Math.PI/4}]},
+ docks:{name:'Docks',sky:0x82919b,fog:[0x82919b,24,90],sun:0xe2e9ed,sites:[],spawns:[{x:-24,z:0,yaw:Math.PI/2},{x:24,z:0,yaw:-Math.PI/2}]},
+ district:{name:'District',sky:0xb1a69a,fog:[0xb1a69a,22,86],sun:0xffe7cb,sites:[],spawns:[{x:-24,z:-24,yaw:Math.PI/4},{x:24,z:24,yaw:-3*Math.PI/4}]},
+ zb_half:{name:'ZB · Half Site',sky:0x69757e,fog:[0x69757e,22,80],sun:0xdbe5ec,sites:[],spawns:[{x:-26,z:-48,yaw:Math.PI/4},{x:26,z:-12,yaw:-3*Math.PI/4}]}
 };
 export function buildMap(id,scene,physics,quality={}){
  const raw=MAPS[id]||MAPS.sandline;
@@ -76,7 +82,13 @@ export function buildMap(id,scene,physics,quality={}){
   dust:[[-18,-8,0xc5a477],[18,8,0xc5a477],[-8,20,0xb58c60],[8,-20,0xb58c60]],
   warehouse:[[-22,-20,0x657887],[-22,20,0x657887],[22,-20,0x657887],[22,20,0x657887]],
   overpass:[[-12,-24,0x77848d],[12,-24,0x77848d],[-12,24,0x77848d],[12,24,0x77848d]],
-  night:[[-22,0,0x3b5c88],[22,0,0x3b5c88],[0,-22,0x3b5c88],[0,22,0x3b5c88]]
+  night:[[-22,0,0x3b5c88],[22,0,0x3b5c88],[0,-22,0x3b5c88],[0,22,0x3b5c88]],
+  quarry:[[-22,-20,0x9b7a5b],[22,20,0x9b7a5b],[0,-22,0xb4a080],[0,22,0xb4a080]],
+  metro:[[-22,-22,0x586d7b],[22,22,0x586d7b],[-22,22,0x586d7b],[22,-22,0x586d7b]],
+  refinery:[[-22,-22,0x627b82],[22,22,0x627b82],[-22,22,0x627b82],[22,-22,0x627b82]],
+  docks:[[-22,-22,0x557d91],[22,22,0x557d91],[-22,22,0x557d91],[22,-22,0x557d91]],
+  district:[[-22,-22,0x8a7770],[22,22,0x8a7770],[-22,22,0x8a7770],[22,-22,0x8a7770]],
+  zb_half:[[-24,-40,0x596d7a],[24,-40,0x596d7a],[0,-16,0x75838c]]
  };
  for(const [rawX,rawZ,color] of (landmarkSets[id]||[])){
   const x=rawX*2,z=rawZ*2;
