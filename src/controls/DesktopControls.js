@@ -15,6 +15,8 @@ export class DesktopControls {
     window.addEventListener('keydown', e => this._key(e, true));
     window.addEventListener('keyup', e => this._key(e, false));
     window.addEventListener('blur', () => this._reset());
+    document.addEventListener('mousedown', e => this._mouse(e, true));
+    document.addEventListener('mouseup', e => this._mouse(e, false));
     document.addEventListener('mousemove', e => {
       if (!this.locked) return;
       input.lookX += e.movementX * DEFAULT_SENS * this.sensitivity;
@@ -38,6 +40,13 @@ export class DesktopControls {
     const w = this.widget.get(e.code);
     if (w) w.classList.toggle('on', down);
     this._sync();
+  }
+
+  _mouse(e, down) {
+    const code = e.button === 0 ? 'Mouse0' : e.button === 2 ? 'Mouse2' : null;
+    if (!code) return;
+    const w = this.widget.get(code);
+    if (w) w.classList.toggle('on', down);
   }
 
   _sync() {
