@@ -80,11 +80,11 @@ export class Game {
 }
  resize(){const w=innerWidth,h=innerHeight;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}
  spawnBots(count){
-  if(this.mode==='1v1')count=1;else if(this.mode==='bomb'||this.mode==='allies')count=3;
+  if(this.mode==='npc_arena')count=2;else if(this.mode==='1v1')count=1;else if(this.mode==='bomb'||this.mode==='allies')count=3;
   this.bots.forEach(b=>{this.botGroup.remove(b.mesh);b.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});});this.bots=[];
   const ally=this.playerTeam,enemy=ally==='blue'?'red':'blue';
   for(let i=0;i<count;i++){
-   const team=this.mode==='1v1'?enemy:((this.mode==='bomb'||this.mode==='allies')?(i===0?ally:enemy):(i<2?ally:enemy));
+   const team=this.mode==='npc_arena'?(i===0?'blue':'red'):this.mode==='1v1'?enemy:((this.mode==='bomb'||this.mode==='allies')?(i===0?ally:enemy):(i<2?ally:enemy));
    const color=team==='blue'?0x2878d0:0xc83e4b;
    const mesh=this._createAvatar(team,color,i%3,this.agentByTeam?.[team]);this.botGroup.add(mesh);
    const base=this.map.spawns[team==='blue'?0:1]||this.map.spawns[0];
@@ -92,7 +92,7 @@ export class Game {
    const [ox,oz]=offsets[i%offsets.length];
    let pos=this._safeSpawn({...base,x:base.x+ox,z:base.z+oz});
    mesh.position.set(pos.x,0,pos.z);
-   this.bots.push({mesh,hp:100,alive:true,team,think:Math.random(),shoot:.5+Math.random(),speed:team===ally?3.1:2.8,body:{pos:{x:pos.x,y:0,z:pos.z},radius:.38,height:1.8},stuck:0,route:this._createBotRoute(team,i),routeIndex:i%4,path:[],pathTimer:0});
+   this.bots.push({mesh,hp:100,alive:true,team,think:Math.random(),shoot:.5+Math.random(),speed:team===ally?3.1:2.8,body:{pos:{x:pos.x,y:0,z:pos.z},radius:.38,height:1.8},stuck:0,route:this._createBotRoute(team,i),routeIndex:i%4,path:[],pathTimer:0,arenaScoreTimer:0});
   }
  }
  _moveBotToward(bot,target,dt){
@@ -328,7 +328,8 @@ export class Game {
   this.weaponKick=THREE.MathUtils.damp(this.weaponKick,0,16,dt);
   if(this.viewWeapon){this.viewWeapon.position.z=(this.input.aim&&this.weaponIndex!==3?-.48:-.62)+this.weaponKick;this.viewWeapon.position.x=(this.input.aim&&this.weaponIndex!==3?.18:.34)*(this.handSide==='left'?-1:1);}
   this.camera.rotation.set(this.player.pitch-this.recoilPitch,this.player.yaw+this.recoilYaw,0);
-  this.bots.forEach(b=>{
+  if(this.mode==='npc_arena')this._updateNpcArena(dt);
+  else this.bots.forEach(b=>{
    if(!b.alive)return;
    const enemies=this.bots.filter(o=>o.alive&&o.team!==b.team);
    let target=null,targetDist=Infinity;
@@ -387,6 +388,31 @@ export class Game {
   if(this.isSpectating)this._updateSpectatorCamera(dt);
   if(this.messageTime>0)this.messageTime-=dt;
   this._hud();this._drawMinimap();
+ }
+ _updateNpcArena(dt){
+  const zone={x:0,z:0};
+  for(const bot of this.bots){
+   if(!bot.alive)continue;
+   const lane=bot.team==='blue'?-2.1:2.1;
+   const target={x:zone.x+lane,z:zone.z+(bot.team==='blue'?-0.8:0.8)};
+   bot.pathTimer-=dt;
+   if(bot.pathTimer<=0||!bot.path?.length){
+    bot.path=this._findBotPath(bot.body.pos,target);
+    bot.pathTimer=.7;
+   }
+   if(bot.path?.length&&Math.hypot(bot.path[0].x-bot.body.pos.x,bot.path[0].z-bot.body.pos.z)<1.0)bot.path.shift();
+   this._moveBotToward(bot,bot.path?.[0]||target,dt);
+   bot.mesh.lookAt(zone.x,0,zone.z);bot.mesh.rotation.y+=Math.PI;
+   const distance=Math.hypot(bot.body.pos.x-target.x,bot.body.pos.z-target.z);
+   if(distance<2.2){
+    bot.arenaScoreTimer=(bot.arenaScoreTimer||0)+dt;
+    if(bot.arenaScoreTimer>=7){
+     bot.arenaScoreTimer=0;
+     this.score[bot.team==='blue'?0:1]++;
+     this.notify((bot.team==='blue'?'BLUE':'RED')+' CONTROL POINT +1');
+    }
+   }else bot.arenaScoreTimer=Math.max(0,(bot.arenaScoreTimer||0)-dt*1.5);
+  }
  }
  finishRound(winner,message){
   if(this.phase==='roundEnd')return;
