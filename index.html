@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ZXC STRIKE</title><link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head><body>
+<canvas id="game"></canvas>
+<div id="hud" class="hidden"><div id="crosshair"></div><canvas id="minimap" width="220" height="220" aria-label="Миникарта"></canvas><div id="hp">HP <b id="hpVal">100</b></div>
+<div id="wasd"><div class="k" data-k="KeyW">W</div><div class="row"><div class="k" data-k="KeyA">A</div><div class="k" data-k="KeyS">S</div><div class="k" data-k="KeyD">D</div></div></div></div>
+<div id="menu" class="menu-shell">
+ <aside class="menu-sidebar">
+  <div class="brand-mark"><span class="brand-icon">Z</span><div><b>ZXC</b><small>STRIKE / 01</small></div></div>
+  <div class="sidebar-label">MAIN</div>
+  <button class="nav-item active" data-menu-tab="play"><span>01</span> PLAY</button>
+  <button class="nav-item" data-menu-tab="loadout"><span>02</span> LOADOUT</button>
+  <button class="nav-item" data-menu-tab="settings"><span>03</span> SETTINGS</button>
+  <div class="sidebar-bottom"><span class="online-dot"></span> LOCAL BUILD <b>0.2.6</b></div>
+ </aside>
+ <main class="menu-main">
+  <header class="menu-topline"><span>COMPETITIVE ARENA</span><span class="topline-right">TRAINING PROTOCOL <b>● ACTIVE</b></span></header>
+  <section class="menu-page active" data-menu-page="play">
+   <div class="hero-copy"><div class="eyebrow">TACTICAL FPS / SEASON 01</div><h1>OWN THE<br><em>ROUND.</em></h1><p>Выбери режим, карту и сторону. Остальное решит точность.</p></div>
+   <div class="play-layout">
+    <div class="play-config panel-surface">
+     <div class="panel-heading"><span>01 / MATCH SETUP</span><b>ПАРАМЕТРЫ МАТЧА</b></div>
+     <div class="menu-options">
+      <label>РЕЖИМ<select id="modeSelect"><option value="1v1">1v1 · DUEL</option><option value="deathmatch">DEATHMATCH</option><option value="bomb">BOMB / DEFUSE</option></select></label>
+      <label>КОМАНДА<select id="teamSelect"><option value="blue">BLUE UNIT</option><option value="red">RED UNIT</option></select></label>
+      <label>КАРТА<select id="mapSelect"><option value="sandline">SANDLINE</option><option value="dust">DUST II</option><option value="warehouse">WAREHOUSE</option><option value="overpass">OVERPASS</option><option value="night">NIGHTFALL</option></select></label>
+     </div>
+     <button id="playBtn" class="play-cta"><span>DEPLOY</span><b>→</b></button>
+    </div>
+    <div class="feature-stack">
+     <div class="feature-card map-feature"><div class="feature-kicker">CURRENT OPERATION</div><b>URBAN<br>COMBAT ZONE</b><span>5 MAPS / AI OPPONENTS</span><div class="feature-lines"></div></div>
+     <div class="quick-stat panel-surface"><div><small>GAME MODE</small><b>LOCAL MATCH</b></div><div><small>SERVER</small><b>OFFLINE / AI</b></div></div>
+    </div>
+   </div>
+   <div class="menu-footer"><span>WASD MOVE · MOUSE AIM · LMB FIRE</span><span>BUILD 0.2.6 <i>●</i></span></div>
+  </section>
+  <section class="menu-page" data-menu-page="loadout">
+   <div class="page-title"><div class="eyebrow">PERSONAL EQUIPMENT</div><h2>LOADOUT <em>WORKSHOP</em></h2><p>Настрой внешний вид оружия и экипировки.</p></div>
+   <section class="loadout-panel panel-surface"><div class="panel-heading"><span>02 / ARMORY</span><b>ОРУЖИЕ И ВНЕШНИЙ ВИД</b></div>
+    <div class="loadout-preview"><div class="preview-gun"><span class="preview-label">WEAPON SKIN</span><div class="preview-rifle"><i></i><b></b><span></span></div><strong id="previewWeaponName">AK-47</strong></div><div class="preview-meta"><span>SELECTED WEAPON</span><b>FIELD CONFIGURATION</b><small>Скины и настройки применяются к виду от первого лица.</small></div></div>
+    <div class="loadout-grid">
+     <label>СТАРТОВОЕ ОРУЖИЕ<select id="loadoutWeapon"><option value="0">Glock-18</option><option value="1" selected>AK-47</option><option value="2">AWM</option><option value="3">M4A1-S</option></select></label>
+     <label>ЦВЕТ СКИНА<select id="weaponSkin"><option value="#303b49">Graphite</option><option value="#b51f35">Crimson</option><option value="#e5e7eb">Arctic</option><option value="#d2a52a">Gold</option><option value="#287b55">Jungle</option><option value="#6e4bb8">Violet</option></select></label>
+     <label>СТОРОНА РУК<select id="handSide"><option value="right">Правая</option><option value="left">Левая</option></select></label>
+     <label>ЦВЕТ ПЕРЧАТОК<input id="gloveColor" type="color" value="#252d36"></label>
+    </div>
+   </section>
+   <div class="menu-footer"><span>WEAPON CUSTOMIZATION</span><span>LOADOUT SAVED LOCALLY <i>●</i></span></div>
+  </section>
+  <section class="menu-page" data-menu-page="settings">
+   <div class="page-title"><div class="eyebrow">SYSTEM CONFIGURATION</div><h2>GAME <em>SETTINGS</em></h2><p>Управление, обзор и производительность.</p></div>
+   <div class="settings-intro panel-surface"><div class="panel-heading"><span>03 / CONFIG</span><b>НАСТРОЙКИ ИГРЫ</b></div><p>Открой подробные настройки управления, поля зрения и графики.</p><button id="settingsBtn" class="play-cta settings-open"><span>OPEN SETTINGS</span><b>→</b></button></div>
+   <div class="menu-footer"><span>CONFIGURATION</span><span>CHANGES APPLY IMMEDIATELY <i>●</i></span></div>
+  </section>
+ </main>
+</div>
+<div id="settingsPanel" class="settings-backdrop hidden"><section class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="settings-head"><div><div class="eyebrow">CONFIGURATION</div><h2 id="settingsTitle">НАСТРОЙКИ</h2></div><button id="closeSettings" class="close-btn" aria-label="Закрыть">×</button></div>
+  <label class="setting-row"><span>Чувствительность мыши <b id="sensValue">1.00×</b></span><input id="sensSetting" type="range" min="0.3" max="2.5" step="0.05" value="1"></label>
+  <label class="setting-row"><span>Поле зрения (FOV) <b id="fovValue">75°</b></span><input id="fovSetting" type="range" min="65" max="105" step="1" value="75"></label>
+  <label class="setting-row check-row"><span>Показывать миникарту</span><input id="minimapSetting" type="checkbox" checked></label>
+  <label class="setting-row"><span>Качество графики</span><select id="qualitySetting"><option value="0.75">Производительность</option><option value="1" selected>Баланс</option><option value="1.5">Качество</option></select></label>
+  <p class="settings-note">Изменения применяются сразу. Настройки сохраняются в этом браузере.</p>
+  <button id="resetSettings" class="secondary-btn reset-btn">СБРОСИТЬ</button>
+</section></div>
+<script type="module" src="src/main.js"></script></body></html>
