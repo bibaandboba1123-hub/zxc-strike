@@ -240,3 +240,20 @@ button { cursor: pointer; }
 @media (max-width: 760px) {
   #wasd { display: none; }
 }
+
+
+/* v0.3.0: independent mode briefing in match setup */
+.mode-brief {
+  margin: -5px 0 18px;
+  padding: 14px 15px;
+  border: 1px solid #ffffff20;
+  border-left: 3px solid var(--accent);
+  background: linear-gradient(110deg,#ffffff0b,#080d1488);
+}
+.mode-brief-head { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.mode-brief-head span { color:var(--accent); font-size:8px; font-weight:900; letter-spacing:.18em; }
+.mode-brief-head b { color:#eaf0f3; font-size:10px; letter-spacing:.1em; }
+.mode-brief p { margin:10px 0 12px; color:#9ba8b0; font-size:11px; line-height:1.5; }
+.mode-brief-meta { display:flex; justify-content:space-between; gap:10px; padding-top:9px; border-top:1px solid #ffffff16; }
+.mode-brief-meta span { color:#71808a; font-size:8px; font-weight:900; letter-spacing:.16em; }
+.mode-brief-meta b { color:#dce5e9; font-size:9px; letter-spacing:.08em; }
