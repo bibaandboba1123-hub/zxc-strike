@@ -15,7 +15,8 @@
   <button class="nav-item active" data-menu-tab="play"><span>01</span> PLAY</button>
   <button class="nav-item" data-menu-tab="loadout"><span>02</span> LOADOUT</button>
   <button class="nav-item" data-menu-tab="settings"><span>03</span> SETTINGS</button>
-  <div class="sidebar-bottom"><span class="online-dot"></span> LOCAL BUILD <b>0.2.9</b></div>
+  <button class="nav-item" data-menu-tab="store"><span>04</span> CASES / STORE</button>
+  <div class="sidebar-bottom"><span class="online-dot"></span> LOCAL BUILD <b>0.4.0</b></div>
  </aside>
  <main class="menu-main">
   <header class="menu-topline"><span>COMPETITIVE ARENA</span><span class="topline-right">TRAINING PROTOCOL <b>● ACTIVE</b></span></header>
@@ -25,9 +26,9 @@
     <div class="play-config panel-surface">
      <div class="panel-heading"><span>01 / MATCH SETUP</span><b>ПАРАМЕТРЫ МАТЧА</b></div>
      <div class="menu-options">
-      <label>РЕЖИМ<select id="modeSelect"><option value="1v1">1v1 · DUEL</option><option value="deathmatch">DEATHMATCH</option><option value="bomb">BOMB / DEFUSE</option></select></label>
+      <label>РЕЖИМ<select id="modeSelect"><option value="1v1">1v1 · DUEL</option><option value="deathmatch">DEATHMATCH</option><option value="bomb">BOMB / DEFUSE</option><option value="allies">ALLIES · 2v2</option></select></label>
       <label>КОМАНДА<select id="teamSelect"><option value="blue">BLUE UNIT</option><option value="red">RED UNIT</option></select></label>
-      <label>КАРТА<select id="mapSelect"><option value="sandline">SANDLINE</option><option value="dust">DUST II</option><option value="warehouse">WAREHOUSE</option><option value="overpass">OVERPASS</option><option value="night">NIGHTFALL</option></select></label>
+      <label>КАРТА<select id="mapSelect"><option value="sandline">SANDLINE</option><option value="dust">DUST II</option><option value="warehouse">WAREHOUSE</option><option value="overpass">OVERPASS</option><option value="night">NIGHTFALL</option><option value="quarry">QUARRY</option><option value="metro">METRO</option><option value="refinery">REFINERY</option><option value="docks">DOCKS</option><option value="district">DISTRICT</option><option value="zb_half">ZB · HALF SITE</option></select></label>
      </div>
      <section id="modeBrief" class="mode-brief" aria-live="polite">
       <div class="mode-brief-head"><span id="modeBriefCode">MODE / DUEL</span><b id="modeBriefName">1v1 · DUEL</b></div>
@@ -52,9 +53,21 @@
      <label>ЦВЕТ СКИНА<select id="weaponSkin"><option value="#303b49">Graphite</option><option value="#b51f35">Crimson</option><option value="#e5e7eb">Arctic</option><option value="#d2a52a">Gold</option><option value="#287b55">Jungle</option><option value="#6e4bb8">Violet</option></select></label>
      <label>СТОРОНА РУК<select id="handSide"><option value="right">Правая</option><option value="left">Левая</option></select></label>
      <label>ЦВЕТ ПЕРЧАТОК<input id="gloveColor" type="color" value="#252d36"></label>
+     <label>АГЕНТ BLUE<select id="blueAgent"><option value="sentinel">SENTINEL · спецгруппа</option><option value="vanguard">VANGUARD · штурмовая группа</option></select></label>
+     <label>АГЕНТ RED<select id="redAgent"><option value="raider">RAIDER · наёмники</option><option value="phantom">PHANTOM · диверсионная группа</option></select></label>
     </div>
    </section>
    <div class="menu-footer"><span>WEAPON CUSTOMIZATION</span><span>LOADOUT SAVED LOCALLY <i>●</i></span></div>
+  </section>
+  <section class="menu-page" data-menu-page="store">
+   <div class="page-title"><div class="eyebrow">FIELD SUPPLY</div><h2>CASES <em>& CREDITS</em></h2><p>Локальная валюта и косметические награды. Без покупок за реальные деньги.</p></div>
+   <section class="loadout-panel panel-surface"><div class="panel-heading"><span>04 / SUPPLY</span><b>БАЛАНС: <strong id="creditsValue">500</strong> CR</b></div>
+    <div class="case-grid">
+     <article class="case-card"><div class="case-art case-red"><b>URBAN</b><span>SUPPLY CASE</span></div><h3>URBAN CASE</h3><p>Три варианта городского камуфляжа.</p><button class="play-cta case-open" data-case="urban"><span>ОТКРЫТЬ · 150 CR</span><b>→</b></button></article>
+     <article class="case-card"><div class="case-art case-blue"><b>FRONTIER</b><span>FIELD CASE</span></div><h3>FRONTIER CASE</h3><p>Три варианта полевого оформления.</p><button class="play-cta case-open" data-case="frontier"><span>ОТКРЫТЬ · 200 CR</span><b>→</b></button></article>
+    </div><div id="caseResult" class="case-result" aria-live="polite">Награды открываются по фиксированной очереди, без случайных ставок.</div>
+   </section>
+   <div class="menu-footer"><span>COSMETIC INVENTORY</span><span>LOCAL PROFILE <i>●</i></span></div>
   </section>
   <section class="menu-page" data-menu-page="settings">
    <div class="page-title"><div class="eyebrow">SYSTEM CONFIGURATION</div><h2>GAME <em>SETTINGS</em></h2><p>Управление, обзор и производительность.</p></div>
