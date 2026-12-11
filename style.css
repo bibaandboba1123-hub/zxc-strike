@@ -134,9 +134,9 @@ button { cursor: pointer; }
 #hp { position: fixed; z-index: 6; bottom: 26px; left: 26px; min-width: 112px; padding: 10px 15px; border: 1px solid #ffffff35; border-left: 3px solid #66f0a2; border-radius: 7px; background: linear-gradient(135deg,#101b25ee,#080d14e8); box-shadow: 0 8px 24px #0008; font-size: 13px; font-weight: 900; letter-spacing: .12em; text-shadow: 0 2px 5px #000; }
 #hp b { display: inline-block; margin-left: 8px; color: #66f0a2; font-size: 24px; letter-spacing: 0; }
 #minimap { position: absolute; top: 62px; right: 18px; width: 176px; height: 176px; border: 1px solid #9cb3c566; border-radius: 8px; background: #07101acc; box-shadow: 0 8px 28px #0009; image-rendering: auto; }
-#wasd { position: fixed; right: 20px; bottom: 20px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#wasd { position: fixed; left: 20px; right: auto; bottom: 20px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; border: 1px solid #ffffff35; border-radius: 10px; background: #080c13d9; box-shadow: 0 8px 28px #0009; pointer-events: none; }\n.keybind-title { color: #9ba9bb; font-size: 11px; font-weight: 900; letter-spacing: .16em; margin-bottom: 3px; }\n#wasd .wide { width: 132px; height: 34px; font-size: 11px; }\n#wasd .mouse-row { display: flex; gap: 6px; }\n#wasd .mouse { width: 63px; height: 36px; font-size: 11px; }
 #wasd .row { display: flex; gap: 4px; }
-.k { display: flex; width: 40px; height: 40px; align-items: center; justify-content: center; border: 2px solid #fff6; border-radius: 6px; background: #0008; font-weight: 700; }
+.k { display: flex; width: 48px; height: 48px; align-items: center; justify-content: center; border: 2px solid #fff6; border-radius: 6px; background: #0008; font-weight: 800; font-size: 16px; }
 .k.on { border-color: var(--hud-accent); background: var(--hud-accent); color: #000; }
 #extraHud { position: fixed; z-index: 4; inset: 0; pointer-events: none; text-shadow: 0 2px 4px #000; }
 #topHud { position: absolute; top: 0; right: 0; left: 0; display: flex; height: 48px; align-items: center; justify-content: space-around; background: linear-gradient(#080c13dd,#080c1388); backdrop-filter: blur(8px); font-size: 13px; font-weight: 800; letter-spacing: .08em; }
