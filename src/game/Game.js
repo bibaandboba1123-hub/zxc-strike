@@ -95,30 +95,82 @@ export class Game {
    this.bots.push({mesh,hp:100,alive:true,team,think:Math.random(),shoot:.5+Math.random(),speed:team===ally?3.1:2.8,body:{pos:{x:pos.x,y:0,z:pos.z},radius:.38,height:1.8},stuck:0,route:this._createBotRoute(team,i),routeIndex:i%4,path:[],pathTimer:0,arenaScoreTimer:0});
   }
  }
+ _botSegmentClear(from,to){
+  const dx=to.x-from.x,dz=to.z-from.z,dist=Math.hypot(dx,dz),samples=Math.max(1,Math.ceil(dist/.35));
+  for(let i=1;i<=samples;i++){const t=i/samples;if(this.physics.collidesAt(from.x+dx*t,0,from.z+dz*t,.4,1.8))return false;}
+  return true;
+ }
+ _nearestBotPoint(target,maxRadius=18){
+  if(!this.physics.collidesAt(target.x,0,target.z,.4,1.8))return {x:target.x,z:target.z};
+  for(let radius=1;radius<=maxRadius;radius+=1){
+   for(let i=0;i<24;i++){
+    const angle=i*Math.PI/12,x=target.x+Math.cos(angle)*radius,z=target.z+Math.sin(angle)*radius;
+    if(Math.abs(x)>60||Math.abs(z)>60)continue;
+    if(!this.physics.collidesAt(x,0,z,.4,1.8))return {x,z};
+   }
+  }
+  return null;
+ }
  _moveBotToward(bot,target,dt){
-  const dx=target.x-bot.body.pos.x,dz=target.z-bot.body.pos.z,d=Math.hypot(dx,dz);if(d<.01)return;
-  const base=Math.atan2(dz,dx),step=bot.speed*dt;
-  const angles=[0,.55,-.55,1.05,-1.05,1.57,-1.57,2.2,-2.2,Math.PI];
+  const from=bot.body.pos,dx=target.x-from.x,dz=target.z-from.z,d=Math.hypot(dx,dz);
+  if(d<.12)return false;
+  const step=Math.min(bot.speed*dt,d),base=Math.atan2(dz,dx);
+  const angles=[0,.35,-.35,.7,-.7,1.05,-1.05,1.57,-1.57,2.1,-2.1,Math.PI];
   let best=null,bestScore=Infinity;
-  for(const a of angles){const ang=base+a,nx=bot.body.pos.x+Math.cos(ang)*step,nz=bot.body.pos.z+Math.sin(ang)*step;
-   if(this.physics.collidesAt(nx,0,nz,.38,1.8))continue;
+  for(const offset of angles){
+   const angle=base+offset,nx=from.x+Math.cos(angle)*step,nz=from.z+Math.sin(angle)*step;
+   if(!this._botSegmentClear(from,{x:nx,z:nz}))continue;
    let crowdPenalty=0;
-   for(const other of this.bots){if(other===bot||!other.alive)continue;const separation=Math.hypot(nx-other.body.pos.x,nz-other.body.pos.z);if(separation<2.0)crowdPenalty+=(2.0-separation)*4.5;}
-   const score=Math.hypot(target.x-nx,target.z-nz)+Math.abs(a)*.65+crowdPenalty;
+   for(const other of this.bots){
+    if(other===bot||!other.alive)continue;
+    const separation=Math.hypot(nx-other.body.pos.x,nz-other.body.pos.z);
+    if(separation<1.25)crowdPenalty+=(1.25-separation)*2.2;
+   }
+   const remaining=Math.hypot(target.x-nx,target.z-nz);
+   const score=remaining+Math.abs(offset)*.42+crowdPenalty;
    if(score<bestScore){bestScore=score;best={x:nx,z:nz};}
   }
-  if(best){bot.body.pos.x=best.x;bot.body.pos.z=best.z;bot.stuck=0;bot.mesh.position.set(best.x,0,best.z);}else bot.stuck+=dt;
+  if(!best){bot.stuck=(bot.stuck||0)+dt;return false;}
+  from.x=best.x;from.z=best.z;bot.mesh.position.set(best.x,0,best.z);
+  return true;
  }
  _findBotPath(start,target){
-  const step=2, key=(x,z)=>`${Math.round(x/step)},${Math.round(z/step)}`;
+  const step=2,key=(x,z)=>`${Math.round(x/step)},${Math.round(z/step)}`;
   const point=k=>{const [x,z]=k.split(',').map(Number);return {x:x*step,z:z*step};};
-  const nearest=(x,z)=>{let best=null,bd=Infinity;for(let r=0;r<=8;r++){for(let a=0;a<8;a++){const ang=a*Math.PI/4,px=Math.round((x+Math.cos(ang)*r)/step)*step,pz=Math.round((z+Math.sin(ang)*r)/step)*step,d=Math.hypot(px-x,pz-z);if(d<bd&&!this.physics.collidesAt(px,0,pz,.4,1.8)){best={x:px,z:pz};bd=d;}}if(best&&bd<step)break;}return best;};
-  const a=nearest(start.x,start.z),goal=nearest(target.x,target.z);if(!a||!goal)return [];
-  const sk=key(a.x,a.z),gk=key(goal.x,goal.z),open=[sk],came=new Map(),cost=new Map([[sk,0]]),closed=new Set();let found=false,iterations=0;
-  while(open.length&&iterations++<1400){open.sort((u,v)=>{const pu=point(u),pv=point(v),gu=cost.get(u),gv=cost.get(v);return gu+Math.hypot(goal.x-pu.x,goal.z-pu.z)-(gv+Math.hypot(goal.x-pv.x,goal.z-pv.z));});const cur=open.shift();if(cur===gk){found=true;break;}if(closed.has(cur))continue;closed.add(cur);const cp=point(cur);
-   for(const [dx,dz] of [[step,0],[-step,0],[0,step],[0,-step],[step,step],[step,-step],[-step,step],[-step,-step]]){const nx=cp.x+dx,nz=cp.z+dz,nk=key(nx,nz);if(Math.abs(nx)>59||Math.abs(nz)>59||closed.has(nk)||this.physics.collidesAt(nx,0,nz,.4,1.8))continue;const ng=cost.get(cur)+Math.hypot(dx,dz);if(ng<(cost.get(nk)??Infinity)){cost.set(nk,ng);came.set(nk,cur);if(!open.includes(nk))open.push(nk);}}
+  const nearest=(origin)=>{
+   const direct={x:Math.round(origin.x/step)*step,z:Math.round(origin.z/step)*step};
+   if(Math.abs(direct.x)<=60&&Math.abs(direct.z)<=60&&!this.physics.collidesAt(direct.x,0,direct.z,.4,1.8))return direct;
+   for(let radius=1;radius<=16;radius++){
+    for(let i=0;i<24;i++){
+     const angle=i*Math.PI/12,x=Math.round((origin.x+Math.cos(angle)*radius)/step)*step,z=Math.round((origin.z+Math.sin(angle)*radius)/step)*step;
+     if(Math.abs(x)<=60&&Math.abs(z)<=60&&!this.physics.collidesAt(x,0,z,.4,1.8))return {x,z};
+    }
+   }
+   return null;
+  };
+  const a=nearest(start),goal=nearest(target);if(!a||!goal)return [];
+  const sk=key(a.x,a.z),gk=key(goal.x,goal.z);
+  if(sk===gk)return [];
+  const open=[sk],came=new Map(),cost=new Map([[sk,0]]),closed=new Set();
+  const dirs=[[step,0],[-step,0],[0,step],[0,-step],[step,step],[step,-step],[-step,step],[-step,-step]];
+  let found=false,iterations=0;
+  while(open.length&&iterations++<2600){
+   open.sort((u,v)=>{const pu=point(u),pv=point(v);return cost.get(u)+Math.hypot(goal.x-pu.x,goal.z-pu.z)-(cost.get(v)+Math.hypot(goal.x-pv.x,goal.z-pv.z));});
+   const cur=open.shift();if(cur===gk){found=true;break;}if(closed.has(cur))continue;closed.add(cur);
+   const cp=point(cur);
+   for(const [dx,dz] of dirs){
+    const nx=cp.x+dx,nz=cp.z+dz,nk=key(nx,nz);
+    if(Math.abs(nx)>60||Math.abs(nz)>60||closed.has(nk)||this.physics.collidesAt(nx,0,nz,.4,1.8))continue;
+    if(dx!==0&&dz!==0&&(this.physics.collidesAt(cp.x+dx,0,cp.z,.4,1.8)||this.physics.collidesAt(cp.x,0,cp.z+dz,.4,1.8)))continue;
+    const next={x:nx,z:nz};if(!this._botSegmentClear(cp,next))continue;
+    const nextCost=cost.get(cur)+Math.hypot(dx,dz);
+    if(nextCost<(cost.get(nk)??Infinity)){cost.set(nk,nextCost);came.set(nk,cur);if(!open.includes(nk))open.push(nk);}
+   }
   }
-  if(!found)return [];const path=[];let k=gk;while(k!==sk&&came.has(k)){path.unshift(point(k));k=came.get(k);}return path;
+  if(!found)return [];
+  const path=[];let cursor=gk;
+  while(cursor!==sk&&came.has(cursor)){path.unshift(point(cursor));cursor=came.get(cursor);}
+  return path;
  }
  _createBotRoute(team,index){
   if(this.mode==='allies'){
@@ -393,15 +445,29 @@ export class Game {
   const zone={x:0,z:0};
   const active=this.bots.filter(bot=>bot.alive);
   for(const bot of active){
-   const lane=bot.team==='blue'?-2.1:2.1;
-   const target={x:zone.x+lane,z:zone.z+(bot.team==='blue'?-0.8:0.8)};
-   bot.pathTimer-=dt;
-   if(bot.pathTimer<=0||!bot.path?.length){
-    bot.path=this._findBotPath(bot.body.pos,target);
-    bot.pathTimer=.7;
+   const lane=bot.team==='blue'?-2.8:2.8;
+   const rawTarget={x:zone.x+lane,z:zone.z+(bot.team==='blue'?-1.4:1.4)};
+   const target=this._nearestBotPoint(rawTarget,20);
+   if(target){
+    const before={x:bot.body.pos.x,z:bot.body.pos.z};
+    bot.pathTimer=(bot.pathTimer||0)-dt;
+    const distanceToTarget=Math.hypot(target.x-before.x,target.z-before.z);
+    if(distanceToTarget>1.1&&(bot.pathTimer<=0||!bot.path?.length)){
+     bot.path=this._findBotPath(before,target);
+     bot.pathTimer=.35;
+    }
+    if(bot.path?.length){
+     while(bot.path.length&&Math.hypot(bot.path[0].x-before.x,bot.path[0].z-before.z)<.85)bot.path.shift();
+     if(bot.path.length)this._moveBotToward(bot,bot.path[0],dt);
+    }
+    const moved=Math.hypot(bot.body.pos.x-before.x,bot.body.pos.z-before.z);
+    if(moved<.012)bot.stuck=(bot.stuck||0)+dt;
+    else bot.stuck=0;
+    if(bot.stuck>1.0){
+     bot.path=[];bot.pathTimer=0;bot.stuck=0;
+     bot.routeIndex=(bot.routeIndex||0)+1;
+    }
    }
-   if(bot.path?.length&&Math.hypot(bot.path[0].x-bot.body.pos.x,bot.path[0].z-bot.body.pos.z)<1.0)bot.path.shift();
-   this._moveBotToward(bot,bot.path?.[0]||target,dt);
    bot.mesh.lookAt(zone.x,0,zone.z);bot.mesh.rotation.y+=Math.PI;
   }
   const blue=active.find(bot=>bot.team==='blue'),red=active.find(bot=>bot.team==='red');
@@ -410,11 +476,7 @@ export class Game {
   const redDist=Math.hypot(red.body.pos.x-zone.x,red.body.pos.z-zone.z);
   const gap=Math.abs(blueDist-redDist);
   const leader=gap>.65?(blueDist<redDist?blue:red):null;
-  if(!leader){
-   this.arenaCaptureTimer=0;
-   this.arenaContested=true;
-   return;
-  }
+  if(!leader){this.arenaCaptureTimer=0;this.arenaContested=true;return;}
   this.arenaContested=false;
   this.arenaCaptureTimer=(this.arenaCaptureTimer||0)+dt;
   if(this.arenaCaptureTimer>=7){
